@@ -26,7 +26,7 @@ svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
 #list li{display:flex;border-top:1px solid var(--line)}#list li:first-child{border:0}
 #list .go{flex:1;text-align:left;padding:10px 14px}#list b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list small{color:var(--soft);font-size:13px}#list .on b{color:var(--accent)}#list .ed{color:var(--soft);padding:0 12px}
-#add{width:100%;margin:12px 0 20px;border-radius:12px;background:var(--panel);color:var(--accent);font-weight:600}
+#ver{color:var(--soft);font-size:13px;text-align:center}#add{width:100%;margin:12px 0 20px;border-radius:12px;background:var(--panel);color:var(--accent);font-weight:600}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;min-height:52px}.opt small{display:block;color:var(--soft)}
 select,input[type=text],input[type=url]{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
 input[type=checkbox]{width:26px;height:26px;accent-color:var(--accent);flex:none}
@@ -43,7 +43,7 @@ dialog input{width:100%;font-size:16px;margin-top:4px;color:var(--ink)}#err{colo
 <button id="play" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path id="icon" d="M8 5v14l11-7z"/></svg></button>
 <button id="next" aria-label="Emisora siguiente"><svg viewBox="0 0 24 24"><path d="M16.5 5H19v14h-2.5zM5 5v14l10.500-7z"/></svg></button></div>
 <div id="rest"><ul id="list"></ul><button id="add">Añadir emisora</button>
-<label class="opt"><span>Modo pantalla bloqueada<small>Reproduce sin vúmetros para que siga sonando al bloquear el iPhone</small></span><input type="checkbox" id="pocket"></label></div>
+<label class="opt"><span>Modo pantalla bloqueada<small>Reproduce sin vúmetros para que siga sonando al bloquear el iPhone</small></span><input type="checkbox" id="pocket"></label><p id="ver">Versión 4 · escala de −40 a 0 dBFS</p></div>
 </main>
 <dialog id="dlg"><form id="form" method="dialog"><h2 id="dt">Añadir emisora</h2>
 <label>Dirección del stream<input type="url" id="u" placeholder="https://…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -79,7 +79,7 @@ const el=$('el');
 
 // ---------- Vúmetros ----------
 // Escala lineal en decibelios, de -40 a 0 dBFS. Una senoide a plena escala marca 0.
-const MARKS=Array.from({length:21},(_,i)=>{const v=i*2-40;return[v,v%10?'':v?'−'+-v:'0']}),P=v=>(v+40)/40,HOT=-6,INK='#0f2126',RED='#cc291a';
+const MARKS=Array.from({length:21},(_,i)=>{const v=i*2-40;return[v,v%10?'':v?'−'+-v:'0']}),P=v=>(v+40)/40,HOT=-12,INK='#0f2126',RED='#cc291a';
 const geo=(w,h)=>(p,r)=>{const a=(p*2-1)*37*Math.PI/180;return[w/2+r*Math.sin(a),h*1.12-r*Math.cos(a)]};
 function face(w,h,ch){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),R=h*.84,pt=geo(w,h);
 const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ccede6');g.addColorStop(1,'#6bb2b0');x.fillStyle=g;x.fillRect(0,0,w,h);
