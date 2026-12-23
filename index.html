@@ -16,6 +16,7 @@ button{background:none;border:0;min-width:44px;min-height:44px;padding:0;touch-a
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 canvas{width:100%;aspect-ratio:1.45;border-radius:8px;display:block}
+#led{aspect-ratio:auto;height:66px;border-radius:0;margin-top:10px}
 #now{display:flex;align-items:center;gap:6px;padding:12px 0;min-height:88px}
 #now>div{flex:1}
 #name{font-weight:600;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -35,15 +36,16 @@ dialog::backdrop{background:#000a}dialog h2{margin:0 0 12px;font-size:20px}dialo
 dialog input{width:100%;font-size:16px;margin-top:4px;color:var(--ink)}#err{color:var(--warn);font-size:14px;margin:0 0 8px}#err:empty{display:none}
 .row{display:flex;gap:10px}.row button{flex:1;border-radius:10px;background:var(--panel)}.row .ok{background:var(--accent);color:var(--dark);font-weight:600}.row .del{color:var(--warn)}
 @media(orientation:landscape) and (max-height:500px){#rest{padding-top:12px}main{max-width:none}
-#meters{max-width:calc((100vh - 112px)*2.9);margin:auto}#now{min-height:72px;padding:6px 0}}
+#meters{max-width:calc((100vh - 188px)*2.9);margin:auto}#now{min-height:72px;padding:6px 0}}
 </style></head><body><main>
 <div id="meters"><canvas id="L" role="img" aria-label="Vúmetro, canal izquierdo"></canvas><canvas id="R" role="img" aria-label="Vúmetro, canal derecho"></canvas></div>
+<canvas id="led" role="img" aria-label="Barras de LED, canales izquierdo y derecho"></canvas>
 <div id="now"><div><div id="name">Elige una emisora</div><div id="info" role="status">Parado</div><div id="fmt"></div></div>
 <button id="prev" aria-label="Emisora anterior"><svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM19 5v14L8.5 12z"/></svg></button>
 <button id="play" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path id="icon" d="M8 5v14l11-7z"/></svg></button>
 <button id="next" aria-label="Emisora siguiente"><svg viewBox="0 0 24 24"><path d="M16.5 5H19v14h-2.5zM5 5v14l10.500-7z"/></svg></button></div>
 <div id="rest"><ul id="list"></ul><button id="add">Añadir emisora</button>
-<label class="opt"><span>Modo pantalla bloqueada<small>Reproduce sin vúmetros para que siga sonando al bloquear el iPhone</small></span><input type="checkbox" id="pocket"></label><p id="ver">Versión 4 · escala de −40 a 0 dBFS</p></div>
+<label class="opt"><span>Modo pantalla bloqueada<small>Reproduce sin vúmetros para que siga sonando al bloquear el iPhone</small></span><input type="checkbox" id="pocket"></label><p id="ver">Versión 7 · escala de −20 a 0 dBFS</p></div>
 </main>
 <dialog id="dlg"><form id="form" method="dialog"><h2 id="dt">Añadir emisora</h2>
 <label>Dirección del stream<input type="url" id="u" placeholder="https://…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -56,15 +58,15 @@ dialog input{width:100%;font-size:16px;margin-top:4px;color:var(--ink)}#err{colo
 // Hilo de audio: búfer circular y medición con balística de vúmetro (99 % en 300 ms).
 registerProcessor('radio',class extends AudioWorkletProcessor{
 constructor(){super();this.cap=Math.floor(sampleRate*40);this.b=[new Float32Array(this.cap),new Float32Array(this.cap)];
-this.r=0;this.n=0;this.used=0;this.open=false;this.avg=[0,0];this.pk=[0,0];this.k=1-Math.exp(-1/(sampleRate*.3/Math.log(100)));this.pd=Math.exp(-128/(sampleRate*.25));this.c=0;
+this.r=0;this.n=0;this.used=0;this.open=false;this.avg=[0,0];this.k=1-Math.exp(-1/(sampleRate*.3/Math.log(100)));this.c=0;this.mx=[0,0];
 this.port.onmessage=e=>{const[l,r]=e.data,m=Math.min(l.length,this.cap-this.n);let w=(this.r+this.n)%this.cap;
 for(let i=0;i<m;i++){this.b[0][w]=l[i];this.b[1][w]=r[i];if(++w===this.cap)w=0}this.n+=m;this.used+=l.length-m}}
 process(_,[out]){const N=out[0].length;if(!this.open&&this.n>sampleRate*1.5)this.open=true;const m=this.open?Math.min(N,this.n):0;
 for(let c=0;c<2;c++){const o=out[c],b=this.b[c];let p=this.r,a=this.avg[c],t=0;
 for(let i=0;i<N;i++){let v=0;if(i<m){v=b[p];if(++p===this.cap)p=0}if(o)o[i]=v;v=Math.abs(v);a+=this.k*(v-a);if(v>t)t=v}
-this.avg[c]=a;this.pk[c]=Math.max(t,this.pk[c]*this.pd)}
+this.avg[c]=a;if(t>this.mx[c])this.mx[c]=t}
 this.r=(this.r+m)%this.cap;this.n-=m;this.used+=m;if(m<N)this.open=false;
-if(++this.c%4===0)this.port.postMessage([currentTime,this.avg[0],this.avg[1],this.pk[0],this.pk[1],this.used,this.open]);return true}})
+if(++this.c%4===0)this.port.postMessage([currentTime,this.avg[0],this.avg[1],this.mx[0],this.mx[1],this.used,this.open]);if(this.c%4===0)this.mx=[0,0];return true}})
 </script>
 <script>
 {
@@ -78,8 +80,8 @@ let pocket=load('pocket',false),cur=null,active=false,S=null,editing=null,wake=n
 const el=$('el');
 
 // ---------- Vúmetros ----------
-// Escala lineal en decibelios, de -40 a 0 dBFS. Una senoide a plena escala marca 0.
-const MARKS=Array.from({length:21},(_,i)=>{const v=i*2-40;return[v,v%10?'':v?'−'+-v:'0']}),P=v=>(v+40)/40,HOT=-12,INK='#0f2126',RED='#cc291a';
+// Escala lineal en decibelios, de -20 a 0 dBFS. Una senoide a plena escala marca 0.
+const MARKS=Array.from({length:21},(_,i)=>{const v=i-20;return[v,v%4?'':v?'−'+-v:'0']}),P=v=>(v+20)/20,HOT=-12,INK='#0f2126',RED='#cc291a';
 const geo=(w,h)=>(p,r)=>{const a=(p*2-1)*37*Math.PI/180;return[w/2+r*Math.sin(a),h*1.12-r*Math.cos(a)]};
 function face(w,h,ch){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),R=h*.84,pt=geo(w,h);
 const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ccede6');g.addColorStop(1,'#6bb2b0');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -89,17 +91,32 @@ for(const[v,l]of MARKS){const col=v>=HOT?RED:INK;x.strokeStyle=x.fillStyle=col;x
 if(l){x.font=`600 ${h*.092}px -apple-system,Arial`;x.fillText(l,...pt(P(v),R+h*.145))}}
 x.fillStyle=INK;x.font=`500 ${h*.13}px -apple-system,Arial`;x.fillText('dBFS',w/2,h*.56);x.font=`700 ${h*.15}px -apple-system,Arial`;x.fillText(ch,h*.13,h*.745);return c}
 const faces={},last={};
-function draw(id,pos,peak){const c=$(id),d=Math.min(devicePixelRatio||1,3),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(!w)return;
-const key=[w,h,pos.toFixed(4),peak].join();if(last[id]===key)return;last[id]=key;
+function draw(id,pos,top,peak){const c=$(id),d=Math.min(devicePixelRatio||1,3),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(!w)return;
+const key=[w,h,pos.toFixed(4),top.toFixed(4),peak].join();if(last[id]===key)return;last[id]=key;
 if(c.width!==w||c.height!==h||!faces[id]){c.width=w;c.height=h;faces[id]=face(w,h,id)}
-const x=c.getContext('2d'),pt=geo(w,h),R=h*.84;x.drawImage(faces[id],0,0);x.lineWidth=h*.013;
-for(const[o,col]of[[h*.015,'#0002'],[0,INK]]){const[a,b]=pt(pos,R*1.04);x.beginPath();x.moveTo(w/2+o,h*1.12+o);x.lineTo(a+o,b+o);x.strokeStyle=col;x.stroke()}
-x.fillStyle='#0d0f12';x.fillRect(0,h*.88,w,h);x.beginPath();x.arc(w-h*.1275,h*.7425,h*.0425,0,7);x.fillStyle=peak?'#ff331a':'#5c1f1c';x.fill()}
-let level=[0,0,0,0],levelAt=0;
-function frame(t){requestAnimationFrame(frame);
-if(S?.ctx&&S.hist.length){const now=S.ctx.currentTime-(S.ctx.outputLatency||0);while(S.hist.length&&S.hist[0][0]<=now){level=S.hist.shift().slice(1,5);levelAt=t}}
-const f=Math.exp(-Math.max(0,t-levelAt-100)/65),pos=a=>Math.max(0,Math.min(1,P(20*Math.log10(a*f*Math.PI/2+1e-9))));
-draw('L',pos(level[0]),level[2]*f>.944);draw('R',pos(level[1]),level[3]*f>.944)}
+const x=c.getContext('2d'),pt=geo(w,h),R=h*.84;x.drawImage(faces[id],0,0);
+// Aguja roja: pico retenido. Aguja oscura, encima: nivel medio.
+for(const[o,col,p,l,lw]of[[h*.015,'#0002',top,1.09,.013],[0,'#d3200f',top,1.09,.013],[h*.015,'#0002',pos,1.04,.016],[0,INK,pos,1.04,.016]]){x.lineWidth=h*lw;const[a,b]=pt(p,R*l);x.beginPath();x.moveTo(w/2+o,h*1.12+o);x.lineTo(a+o,b+o);x.strokeStyle=col;x.stroke()}
+x.fillStyle='#0d0f12';x.fillRect(0,h*.88,w,h);x.font=`500 ${h*.082}px -apple-system,Arial`;x.textAlign='left';x.textBaseline='middle';
+for(const[t,col,X]of[['medio','#ccede6',.26],['pico','#ff5a45',.6]]){x.fillStyle=col;x.fillRect(w*X,h*.932,h*.09,h*.02);x.fillText(t,w*X+h*.12,h*.942)}x.beginPath();x.arc(w-h*.1275,h*.7425,h*.0425,0,7);x.fillStyle=peak?'#ff331a':'#5c1f1c';x.fill()}
+let level=[0,0],levelAt=0;
+// Barras de LED: un segmento cada 0,5 dB (0,25 en pantallas anchas). La barra es el nivel medio, igual que la aguja oscura;
+// el segmento suelto, el número y la aguja roja son el pico máximo, que se mantiene 1 s y luego baja.
+const hold=[{v:-99,t:0},{v:-99,t:0}];let ledKey='',tPrev=0;
+function leds(t,lv,pk){const dt=Math.min(t-tPrev,100);tPrev=t;
+hold.forEach((h,i)=>{if(pk[i]>=h.v){h.v=pk[i];h.t=t}else if(t-h.t>1000)h.v-=dt*.03});
+const c=$('led'),d=Math.min(devicePixelRatio||1,3),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(!w)return;
+const N=c.clientWidth>=600?80:40,q=20/N,on=lv.map(v=>Math.max(0,Math.min(N,Math.round((v+20)/q)))),top=hold.map(h=>h.v>-20?Math.min(N-1,Math.ceil((h.v+20)/q)-1):-1),
+txt=hold.map(h=>h.v>-60?h.v.toFixed(1).replace('-0.0','0.0').replace('-','−').replace('.',','):'–'),key=[w,h,on,top,txt].join('|');if(key===ledKey)return;ledKey=key;
+c.width=w;c.height=h;const x=c.getContext('2d'),x0=20*d,s=(w-x0-48*d)/N,H=18*d;x.textBaseline='middle';
+for(let r=0;r<2;r++){const y=r*(H+5*d);x.fillStyle='#eef3f2';x.font=`700 ${14*d}px -apple-system,Arial`;x.textAlign='left';x.fillText('LR'[r],0,y+H/2);
+x.textAlign='right';x.fillStyle=hold[r].v>-.5?'#ff3b24':'#eef3f2';x.font=`600 ${14*d}px ui-monospace,Menlo,monospace`;x.fillText(txt[r],w,y+H/2);
+for(let i=0;i<N;i++){const hot=i*q-20>=HOT,lit=i<on[r]||i===top[r];x.fillStyle=hot?(lit?'#ff3b24':'#3d1a18'):(lit?'#4fe08a':'#173226');x.fillRect(x0+i*s,y,s-Math.max(1,1.2*d),H)}}
+x.font=`500 ${11*d}px -apple-system,Arial`;x.textAlign='center';for(let v=-20;v<=0;v+=2){x.fillStyle=v>=HOT?'#ff8a78':'#a3afae';x.fillText(v?'−'+-v:'0',x0+(v+20)/q*s,h-8*d)}x.fillStyle='#a3afae';x.textAlign='right';x.fillText('pico',w,h-8*d)}
+function frame(t){requestAnimationFrame(frame);const top=[0,0];
+if(S?.ctx&&S.hist.length){/* se recorren todas las mediciones: ningún pico se pierde */const now=S.ctx.currentTime-(S.ctx.outputLatency||0);while(S.hist.length&&S.hist[0][0]<=now){const m=S.hist.shift();level=[m[1],m[2]];levelAt=t;top[0]=Math.max(top[0],m[3]);top[1]=Math.max(top[1],m[4])}}
+const f=Math.exp(-Math.max(0,t-levelAt-100)/65),dB=a=>20*Math.log10(a*f+1e-9),avg=a=>dB(a*Math.PI/2),pos=a=>Math.max(0,Math.min(1,P(avg(a))));leds(t,[avg(level[0]),avg(level[1])],top.map(a=>20*Math.log10(a+1e-9)));
+const pk=hold.map(o=>Math.max(0,Math.min(1,P(o.v))));draw('L',pos(level[0]),pk[0],hold[0].v>-.5);draw('R',pos(level[1]),pk[1],hold[1].v>-.5)}
 
 // ---------- Sesión de reproducción ----------
 class Unsupported extends Error{}
@@ -272,5 +289,9 @@ $('del').onclick=()=>{const s=editing;$('dlg').close();stations=stations.filter(
 $('cancel').onclick=()=>$('dlg').close();$('add').onclick=()=>edit(null);$('play').onclick=toggle;$('prev').onclick=()=>skip(-1);$('next').onclick=()=>skip(1);
 $('pocket').checked=pocket;$('pocket').onchange=e=>{save('pocket',pocket=e.target.checked);if(active)play(cur)};
 render();requestAnimationFrame(frame);
+// Si en la web hay una versión más nueva que la guardada por el navegador, se carga.
+const VER=7;
+fetch(location.href.split('#')[0],{cache:'reload'}).then(r=>r.text()).then(t=>{const n=+(/const VER=(\d+)/.exec(t)||[])[1];
+if(n>VER&&!active&&!$('dlg').open&&sessionStorage.getItem('ver')!==String(n)){sessionStorage.setItem('ver',n);location.reload()}}).catch(()=>{});
 }
 </script></body></html>
