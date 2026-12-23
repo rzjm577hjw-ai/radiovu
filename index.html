@@ -19,7 +19,7 @@ canvas{width:100%;aspect-ratio:1.45;border-radius:8px;display:block}
 #now{display:flex;align-items:center;gap:6px;padding:12px 0;min-height:88px}
 #now>div{flex:1}
 #name{font-weight:600;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#info{color:var(--soft);font-size:14px}#info.bad{color:var(--warn)}
+#info{color:var(--soft);font-size:14px}#info.bad{color:var(--warn)}#fmt{color:var(--accent);font-size:13px;font-variant-numeric:tabular-nums}#fmt:empty{display:none}
 #play{width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--dark);flex:none}
 svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
 #list{list-style:none;margin:0;padding:0;background:var(--panel);border-radius:12px;overflow:hidden}
@@ -38,7 +38,7 @@ dialog input{width:100%;font-size:16px;margin-top:4px;color:var(--ink)}#err{colo
 #meters{max-width:calc((100vh - 112px)*2.9);margin:auto}#now{min-height:72px;padding:6px 0}}
 </style></head><body><main>
 <div id="meters"><canvas id="L" role="img" aria-label="Vúmetro, canal izquierdo"></canvas><canvas id="R" role="img" aria-label="Vúmetro, canal derecho"></canvas></div>
-<div id="now"><div><div id="name">Elige una emisora</div><div id="info" role="status">Parado</div></div>
+<div id="now"><div><div id="name">Elige una emisora</div><div id="info" role="status">Parado</div><div id="fmt"></div></div>
 <button id="prev" aria-label="Emisora anterior"><svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM19 5v14L8.5 12z"/></svg></button>
 <button id="play" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path id="icon" d="M8 5v14l11-7z"/></svg></button>
 <button id="next" aria-label="Emisora siguiente"><svg viewBox="0 0 24 24"><path d="M16.5 5H19v14h-2.5zM5 5v14l10.500-7z"/></svg></button></div>
@@ -166,7 +166,7 @@ else{l=l.slice();r=r.slice()}
 this.sent+=l.length;this.node.port.postMessage([l,r],[l.buffer,r.buffer])}
 
 // Sin permiso para leer los datos: suena con el reproductor del iPhone, sin medir.
-async goNative(){this.closeCtx();if(this.dead)return;this.native=true;let tries=0;
+async goNative(){this.closeCtx();if(this.dead)return;$('fmt').textContent='';this.native=true;let tries=0;
 const note=pocket?'En directo · vúmetros desactivados':'En directo · esta emisora no permite medir el audio';
 el.onplaying=()=>{if(!this.dead){tries=0;status(note)}};el.onwaiting=()=>{if(!this.dead)status('Cargando audio…')};
 const bad=async()=>{if(this.dead)return;if(++tries>3)return fail(location.protocol==='https:'&&/^http:/i.test(this.st.url)?'No suena: la emisora parece ofrecer solo http, y el navegador exige https':'No se pudo reproducir esta emisora');
@@ -178,27 +178,33 @@ kill(){this.dead=true;this.ab.abort();this.closeCtx();el.onplaying=el.onwaiting=
 
 // ---------- Decodificación ----------
 class Decoder{
+// Bitrate real: bytes comprimidos entre segundos de audio, media de los últimos 10-20 s.
+count(bytes,secs){const w=this.w??=[[0,0],[0,0]];w[1][0]+=bytes;w[1][1]+=secs;if(w[1][1]>10){w.shift();w.push([0,0])}
+const B=w[0][0]+w[1][0],T=w[0][1]+w[1][1],now=performance.now();if(T<2||now-(this.shown||0)<1000)return;this.shown=now;
+let k=B*8/T/1000;const f=this.fm,fixed=f.br&&Math.abs(k/f.br-1)<.05;k=fixed?f.br:Math.round(k);
+if(!this.s.dead)$('fmt').textContent=`${f.name} · ${fixed?'':'≈ '}${k} kb/s · ${(f.rate/1000).toLocaleString('es-ES')} kHz · ${f.ch===1?'mono':'estéreo'}`}
 constructor(s){this.s=s;this.rest=new Uint8Array(0);this.ts=0}
 async feed(d){
 if(!this.kind){this.rest=join(this.rest,d);d=stripID3(this.rest);if(!d||d.length<4096)return;this.rest=new Uint8Array(0);
 this.kind=sniff(d);if(!this.kind)throw new Unsupported;
-if(this.kind==='mp3'){this.mp=new window['mpg123-decoder'].MPEGDecoder({enableGapless:false});await this.mp.ready}
+if(this.kind==='mp3'){this.fm={name:'MP3',...mp3Head};this.mp=new window['mpg123-decoder'].MPEGDecoder({enableGapless:false});await this.mp.ready}
 else if(!window.AudioDecoder)throw new Unsupported}
 else if(d[0]===0x49&&d[1]===0x44&&d[2]===0x33)d=stripID3(d)||d;
 if(this.s.dead)return;
-if(this.mp){for(let i=0;i<d.length;i+=16384){await this.s.room();if(this.s.dead)return;const r=this.mp.decode(d.subarray(i,i+16384));if(r.samplesDecoded)this.s.pcm(r.channelData[0],r.channelData[1]||r.channelData[0],r.sampleRate)}return}
+if(this.mp){for(let i=0;i<d.length;i+=16384){await this.s.room();if(this.s.dead)return;const part=d.subarray(i,i+16384),r=this.mp.decode(part);if(r.samplesDecoded)this.count(part.length,r.samplesDecoded/r.sampleRate);if(r.samplesDecoded)this.s.pcm(r.channelData[0],r.channelData[1]||r.channelData[0],r.sampleRate)}return}
 // AAC: se trocea en tramas ADTS
 const b=join(this.rest,d);let i=0;
 while(i+7<=b.length){if(b[i]!==0xFF||(b[i+1]&0xF6)!==0xF0){i++;continue}
 const n=(b[i+3]&3)<<11|b[i+4]<<3|b[i+5]>>5;if(n<8){i++;continue}if(i+n>b.length)break;
 const rate=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000][b[i+2]>>2&15],ch=(b[i+2]&1)<<2|b[i+3]>>6;
 if(!this.ad)await this.openAAC(rate,ch||2);if(this.err)throw this.err;if(this.s.dead)return;
-while(this.ad.decodeQueueSize>100&&!this.err)await sleep(20);await this.s.room();if(this.s.dead)return;this.ad.decode(new EncodedAudioChunk({type:'key',timestamp:this.ts,data:b.slice(i,i+n)}));this.ts+=Math.round(1024e6/rate);i+=n}
+while(this.ad.decodeQueueSize>100&&!this.err)await sleep(20);await this.s.room();if(this.s.dead)return;this.ad.decode(new EncodedAudioChunk({type:'key',timestamp:this.ts,data:b.slice(i,i+n)}));this.ts+=Math.round(1024e6/rate);this.count(n,1024/rate);i+=n}
 this.rest=b.slice(i)}
 async openAAC(rate,ch){const he=rate<=24000;let cfg=null;
 for(const c of he?[{codec:'mp4a.40.5',sampleRate:rate*2,numberOfChannels:2},{codec:'mp4a.40.2',sampleRate:rate,numberOfChannels:ch}]:[{codec:'mp4a.40.2',sampleRate:rate,numberOfChannels:ch}])
 if((await AudioDecoder.isConfigSupported(c).catch(()=>({}))).supported){cfg=c;break}
 if(!cfg)throw new Unsupported;
+const sbr=cfg.codec==='mp4a.40.5';this.fm={name:sbr?'HE-AAC':'AAC',rate:cfg.sampleRate,ch:sbr?2:ch};
 this.ad=new AudioDecoder({error:()=>this.err=new Unsupported,output:a=>{try{const get=i=>{const o={planeIndex:i,format:'f32-planar'},f=new Float32Array(a.allocationSize(o)/4);a.copyTo(f,o);return f};
 const l=get(0);this.s.pcm(l,a.numberOfChannels>1?get(1):l,a.sampleRate)}catch{this.err=new Unsupported}finally{a.close()}}});this.ad.configure(cfg)}
 close(){try{this.mp?.free()}catch{}try{this.ad?.close()}catch{}}}
@@ -211,7 +217,8 @@ for(let i=0;i+7<d.length;i++){if(d[i]!==0xFF||(d[i+1]&0xE0)!==0xE0)continue;
 if((d[i+1]&0xF6)===0xF0){const n=(d[i+3]&3)<<11|d[i+4]<<3|d[i+5]>>5;if(n>7&&d[i+n]===0xFF&&(d[i+n+1]&0xF6)===0xF0)return'aac';continue}
 const v=d[i+1]>>3&3,ly=d[i+1]>>1&3,bi=d[i+2]>>4,si=d[i+2]>>2&3;if(v===1||ly!==1||!bi||bi===15||si===3)continue;
 const br=(v===3?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[bi],sr=[44100,48000,32000][si]>>(v===3?0:v===2?1:2),
-n=Math.floor((v===3?144e3:72e3)*br/sr)+(d[i+2]>>1&1);if(d[i+n]===0xFF&&(d[i+n+1]&0xE0)===0xE0)return'mp3'}return null}
+n=Math.floor((v===3?144e3:72e3)*br/sr)+(d[i+2]>>1&1);if(d[i+n]===0xFF&&(d[i+n+1]&0xE0)===0xE0){mp3Head={br,rate:sr,ch:d[i+3]>>6===3?1:2};return'mp3'}}return null}
+let mp3Head=null;
 // Extrae el audio de un MPEG-TS.
 class TS{constructor(){this.left=new Uint8Array(0);this.pmt=this.pid=-1;this.ok=false}
 feed(d){const b=join(this.left,d),out=[];let i=0,len=0;
@@ -242,8 +249,8 @@ function play(st){S?.kill();cur=st;active=true;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 // Se activa el reproductor dentro del toque; iOS no deja hacerlo después.
 el.src=SILENCE;el.play().catch(()=>{});
-S=new Session(st);status('Conectando…');render();media();keepAwake();S.start().catch(()=>fail('No se pudo reproducir esta emisora'))}
-function stop(){S?.kill();S=null;active=false;status('Parado');render();media();keepAwake()}
+$('fmt').textContent='';S=new Session(st);status('Conectando…');render();media();keepAwake();S.start().catch(()=>fail('No se pudo reproducir esta emisora'))}
+function stop(){S?.kill();S=null;active=false;$('fmt').textContent='';status('Parado');render();media();keepAwake()}
 function toggle(){if(active)stop();else{const s=cur||stations[0];if(s)play(s)}}
 function skip(d){if(!stations.length)return;const i=stations.findIndex(s=>s.id===cur?.id);play(stations[i<0?0:(i+d+stations.length)%stations.length])}
 function media(){const m=navigator.mediaSession;if(!m)return;m.metadata=cur?new MediaMetadata({title:cur.name,artist:'Radio en directo',artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]}):null;m.playbackState=active?'playing':'paused'}
