@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RadioVU"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#131618"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="theme-color" content="#131618"><link rel="apple-touch-icon" href="icon.png?v=17"><link rel="icon" href="icon.png?v=17">
 <style>
 :root{color-scheme:dark;--bg:#131618;--panel:#202428;--line:#343a3f;--ink:#eef3f2;--soft:#a3afae;--accent:#8fd6cc;--dark:#0f2126;--warn:#ffb067}
 *{box-sizing:border-box;min-width:0}
@@ -18,8 +18,9 @@ button{background:none;border:0;min-width:44px;min-height:44px;padding:0;touch-a
 canvas{width:100%;aspect-ratio:1.45;border-radius:8px;display:block}
 /* El reproductor queda fijo; la lista pasa por debajo */
 #top{position:sticky;top:0;z-index:1;background:var(--bg);padding-top:max(12px,env(safe-area-inset-top));box-shadow:0 1px 0 var(--line)}
-#rest{padding-top:12px}html{scroll-padding-top:360px}@media(min-width:700px){html{scroll-padding-top:490px}}@media(max-width:480px){#now{min-height:100px!important;padding:6px 0}}
+#rest{padding-top:12px}html{scroll-padding-top:390px}@media(min-width:700px){html{scroll-padding-top:520px}}@media(max-width:480px){#now{min-height:100px!important;padding:6px 0}}
 #led{aspect-ratio:auto;height:66px;border-radius:0;margin-top:10px}
+#cor{aspect-ratio:auto;height:24px;border-radius:0;margin-top:4px}
 #mrow{display:flex;align-items:center;gap:8px;min-height:46px}#mrow>div:first-child{flex:1;line-height:1.25}#mi{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}#ms{color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}#rst{color:var(--soft)}#rst svg{width:20px;height:20px}
 #mode{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}#mode button{min-width:60px;font-size:14px;font-weight:600;color:var(--soft)}#mode button[aria-pressed=true]{background:var(--accent);color:var(--dark)}
 #now{display:flex;align-items:center;gap:6px;padding:12px 0;min-height:88px}
@@ -32,7 +33,8 @@ svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
 #list li{display:flex;border-top:1px solid var(--line)}#list li:first-child{border:0}
 #list .go{flex:1;text-align:left;padding:10px 4px 10px 2px}#list .st,#list .ed{flex:none;width:46px}#list .st svg{fill:none;stroke:var(--soft);stroke-width:1.6;stroke-linejoin:round}#list .st.on svg{fill:#ffc94d;stroke:#ffc94d}#list .ed svg{width:19px;height:19px}#list .hd{padding:8px 14px 6px;font-size:13px;font-weight:600;color:var(--soft);background:var(--bg);border:0}#list .hd+li{border:0}#list b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font-size:13px}#list .on b{color:var(--accent)}#list .ed{color:var(--soft)}
-#ver{color:var(--soft);font-size:13px;text-align:center}#add{width:100%;margin:12px 0 20px;border-radius:12px;background:var(--panel);color:var(--accent);font-weight:600}
+#ver{color:var(--soft);font-size:13px;text-align:center}#fmsg{color:var(--soft);font-size:14px;margin:10px 0}#fmsg:empty{display:none}#files{margin-bottom:12px}#files button{color:var(--accent)}
+#add{width:100%;margin:12px 0 10px;border-radius:12px;background:var(--panel);color:var(--accent);font-weight:600}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;min-height:52px}.opt small{display:block;color:var(--soft)}
 #q{width:100%;margin-bottom:10px}#none{color:var(--soft)}
 select,input[type=search],input[type=text],input[type=url]{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
@@ -43,10 +45,11 @@ dialog input{width:100%;font-size:16px;margin-top:4px;color:var(--ink)}#err{colo
 .row{display:flex;gap:10px}.row button{flex:1;border-radius:10px;background:var(--panel)}.row .ok{background:var(--accent);color:var(--dark);font-weight:600}.row .del{color:var(--warn)}
 @media(orientation:landscape) and (max-height:500px){html{scroll-padding-top:12px}
 main{max-width:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
-#top{box-shadow:none}#meters{max-width:calc((100vh - 226px)*2.9);margin:auto}#now{min-height:66px!important;padding:0}#rest{padding-top:max(12px,env(safe-area-inset-top))}}
+#top{box-shadow:none}#meters{max-width:calc((100vh - 256px)*2.9);margin:auto}#now{min-height:66px!important;padding:0}#rest{padding-top:max(12px,env(safe-area-inset-top))}}
 </style></head><body><main>
 <div id="top"><div id="meters"><canvas id="L" role="img" aria-label="Vúmetro, canal izquierdo"></canvas><canvas id="R" role="img" aria-label="Vúmetro, canal derecho"></canvas></div>
 <canvas id="led" role="img" aria-label="Barras de LED, canales izquierdo y derecho"></canvas>
+<canvas id="cor" role="img" aria-label="Correlación de fase entre canales, de −1 a +1"></canvas>
 <div id="mrow"><div><b id="mi"></b><small id="ms"></small></div><button id="rst" hidden aria-label="Reiniciar la medición integrada"><svg viewBox="0 0 24 24"><path d="M12 5V1.5L7 6.5l5 5V7.5a5 5 0 1 1-5 5H4.5A7.5 7.5 0 1 0 12 5z"/></svg></button><div id="mode" role="group" aria-label="Unidad de medida"><button data-m="dbfs">dBFS</button><button data-m="lufs">LUFS</button></div></div>
 <div id="now"><div><div id="name">Elige una emisora</div><div id="info" role="status">Parado</div><div id="fmt"></div></div>
 <button id="prev" aria-label="Emisora anterior"><svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM19 5v14L8.5 12z"/></svg></button>
@@ -54,7 +57,8 @@ main{max-width:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2f
 <button id="next" aria-label="Emisora siguiente"><svg viewBox="0 0 24 24"><path d="M16.5 5H19v14h-2.5zM5 5v14l10.500-7z"/></svg></button></div>
 </div>
 <div id="rest"><input type="search" id="q" placeholder="Buscar emisora" aria-label="Buscar emisora" autocorrect="off" spellcheck="false" enterkeyhint="search"><p id="none" hidden>Ninguna emisora coincide con la búsqueda.</p><ul id="list"></ul><button id="add">Añadir emisora</button>
-<label class="opt"><span>Modo pantalla bloqueada<small>Reproduce sin vúmetros para que siga sonando al bloquear el iPhone</small></span><input type="checkbox" id="pocket"></label><p id="ver">Versión 13 · escala de −40 a 0</p></div>
+<div class="row" id="files"><button id="imp">Cargar lista</button><button id="exp">Guardar copia</button></div><p id="fmsg" role="status"></p><input type="file" id="file" accept=".json,.txt,.csv,application/json,text/plain,text/csv" hidden>
+<label class="opt"><span>Modo pantalla bloqueada<small>Reproduce sin vúmetros para que siga sonando al bloquear el iPhone</small></span><input type="checkbox" id="pocket"></label><p id="ver">Versión 18 · escala de −40 a 0</p></div>
 </main>
 <dialog id="dlg"><form id="form" method="dialog"><h2 id="dt">Añadir emisora</h2>
 <label>Dirección del stream<input type="url" id="u" placeholder="https://…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -67,7 +71,7 @@ main{max-width:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2f
 // Hilo de audio: búfer circular y medición con balística de vúmetro (99 % en 300 ms).
 registerProcessor('radio',class extends AudioWorkletProcessor{
 constructor(){super();this.cap=Math.floor(sampleRate*40);this.b=[new Float32Array(this.cap),new Float32Array(this.cap)];
-this.r=0;this.n=0;this.used=0;this.open=false;this.avg=[0,0];this.al=1-Math.exp(-1/(sampleRate*.3/Math.log(100)));this.c=0;this.mx=[0,0];
+this.r=0;this.n=0;this.used=0;this.open=false;this.avg=[0,0];this.al=1-Math.exp(-1/(sampleRate*.3/Math.log(100)));this.c=0;this.mx=[0,0];this.q=[0,0,0];this.qd=Math.exp(-128/(sampleRate*.3));
 // Filtro K de ITU-R BS.1770 calculado para la frecuencia real del audio
 const sh=(f,Q)=>{const K=Math.tan(Math.PI*f/sampleRate);return[K,1+K/Q+K*K,Q]};
 {const[K,a0,Q]=sh(1681.974450955533,.7071752369554196),V=10**(3.999843853973347/20),B=V**.4996667741545416;
@@ -84,8 +88,9 @@ process(_,[out]){const N=out[0].length;if(!this.open&&this.n>sampleRate*1.5)this
 for(let c=0;c<2;c++){const o=out[c],b=this.b[c];let p=this.r,a=this.avg[c],t=0;
 for(let i=0;i<N;i++){let v=0;if(i<m){v=b[p];if(++p===this.cap)p=0}if(o)o[i]=v;v=Math.abs(v);a+=this.al*(v-a);if(v>t)t=v}
 this.avg[c]=a;if(t>this.mx[c])this.mx[c]=t}
-if(m)this.k(m);this.r=(this.r+m)%this.cap;this.n-=m;this.used+=m;if(m<N)this.open=false;
-if(++this.c%4===0)this.port.postMessage([currentTime,this.avg[0],this.avg[1],this.mx[0],this.mx[1],this.used,this.open]);if(this.c%4===0)this.mx=[0,0];return true}})
+if(m){let a=0,b=0,c=0;for(let i=0,p=this.r;i<m;i++){const l=this.b[0][p],r=this.b[1][p];a+=l*r;b+=l*l;c+=r*r;if(++p===this.cap)p=0}
+const q=this.q,d=this.qd,e=(1-d)/m;q[0]=q[0]*d+a*e;q[1]=q[1]*d+b*e;q[2]=q[2]*d+c*e;this.k(m)}this.r=(this.r+m)%this.cap;this.n-=m;this.used+=m;if(m<N)this.open=false;
+if(++this.c%4===0)this.port.postMessage([currentTime,this.avg[0],this.avg[1],this.mx[0],this.mx[1],this.used,this.open,m&&Math.min(this.q[1],this.q[2])>1e-6?this.q[0]/Math.sqrt(this.q[1]*this.q[2]):null]);if(this.c%4===0)this.mx=[0,0];return true}})
 </script>
 <script>
 {
@@ -95,120 +100,6 @@ let stations=load('stations',[
 {id:'1',name:'SomaFM Groove Salad',url:'https://ice1.somafm.com/groovesalad-128-mp3'},
 {id:'2',name:'SomaFM Groove Salad (AAC)',url:'https://ice1.somafm.com/groovesalad-128-aac'},
 {id:'3',name:'Radio Paradise',url:'https://stream.radioparadise.com/mp3-192'}]);
-// Lista del Excel: se añade una sola vez; después se puede editar o borrar.
-const SEED=`COPE ALBACETE|https://albacete-copesedes-flucast.flumotion.com/copesedes/albacete.mp3.m3u
-COPE+ ALBACETE|https://albacete-mas-copesedes-flucast.flumotion.com/copesedes/albacete-mas.mp3.m3u
-COPE ALICANTE|https://alicante-copesedes-flucast.flumotion.com/copesedes/alicante.mp3.m3u
-COPE ALMERÍA|https://almeria-copesedes-flucast.flumotion.com/copesedes/almeria.mp3.m3u
-COPE EL EJIDO|https://ejido-copesedes-flucast.flumotion.com/copesedes/ejido.mp3.m3u
-COPE ÁVILA|https://avila-copesedes-flucast.flumotion.com/copesedes/avila.mp3.m3u
-COPE BADAJOZ|https://badajoz-copesedes-flucast.flumotion.com/copesedes/badajoz.mp3.m3u
-CADENA 100 BARCELONA (MP3)|https://cadena100bcn-copesedes-flucast.flumotion.com/copesedes/cadena100bcn.mp3.m3u
-CADENA 100 BARCELONA (HLS)|https://cadena100bcn-cope.flumotion.com/playlist.m3u8
-COPE BARCELONA|https://barcelona-copesedes-flucast.flumotion.com/copesedes/barcelona.mp3.m3u
-COPE BARCELONA (Reserva)|https://barcelona-copesedes-flucast.flumotion.com/copesedes/barcelona.mp3.m3u
-COPE GERONA|https://gerona-copesedes-flucast.flumotion.com/copesedes/gerona.mp3.m3u
-ROCKFM BARCELONA (MP3)|https://rockfm-barcelona-flucast.flumotion.com/copesedes/rockfm-barcelona.mp3.m3u
-ROCKFM BARCELONA (HLS)|https://rockfm-barcelona.flumotion.com/playlist.m3u8
-COPE BILBAO|https://bilbao-copesedes-flucast.flumotion.com/copesedes/bilbao.mp3.m3u
-COPE+ BILBAO|https://bilbao-mas-copesedes-flucast.flumotion.com/copesedes/bilbao-mas.mp3.m3u
-COPE BURGOS|https://burgos-copesedes-flucast.flumotion.com/copesedes/burgos.mp3.m3u
-COPE CÁCERES|https://caceres-copesedes-flucast.flumotion.com/copesedes/caceres.mp3.m3u
-COPE PLASENCIA|https://plasencia-copesedes-flucast.flumotion.com/copesedes/plasencia.mp3.m3u
-COPE CÁDIZ|https://cadiz-copesedes-flucast.flumotion.com/copesedes/cadiz.mp3.m3u
-COPE CARTAGENA|https://cartagena-copesedes-flucast.flumotion.com/copesedes/cartagena.mp3.m3u
-COPE CASTELLÓN|https://castellon-copesedes-flucast.flumotion.com/copesedes/castellon.mp3.m3u
-COPE VINAROZ|https://vinaroz-copesedes-flucast.flumotion.com/copesedes/vinaroz.mp3.m3u
-COPE+ CASTELLÓN|https://castellon-mas-copesedes-flucast.flumotion.com/copesedes/castellon-mas.mp3.m3u
-COPE CIUDAD REAL|https://ciudadreal-copesedes-flucast.flumotion.com/copesedes/ciudadreal.mp3.m3u
-COPE LA MANCHA|https://ciudadreal-copesedes-flucast.flumotion.com/copesedes/ciudadreal.mp3.m3u
-COPE CÓRDOBA|https://cordoba-copesedes-flucast.flumotion.com/copesedes/cordoba.mp3.m3u
-COPE CORUÑA|https://lacoruna-copesedes-flucast.flumotion.com/copesedes/lacoruna.mp3.m3u
-COPE+ CORUÑA|https://lacoruna-mas-copesedes-flucast.flumotion.com/copesedes/lacoruna-mas.mp3.m3u
-COPE CUENCA|https://cuenca-copesedes-flucast.flumotion.com/copesedes/cuenca.mp3.m3u
-COPE DENIA|https://denia-copesedes-flucast.flumotion.com/copesedes/denia.mp3.m3u
-COPE FERROL|https://ferrol-copesedes-flucast.flumotion.com/copesedes/ferrol.mp3.m3u
-COPE GIJÓN|https://gijon-copesedes-flucast.flumotion.com/copesedes/gijon.mp3.m3u
-COPE GRANADA|https://granada-copesedes-flucast.flumotion.com/copesedes/granada.mp3.m3u
-COPE GUADALAJARA|https://guadalajara-copesedes-flucast.flumotion.com/copesedes/guadalajara.mp3.m3u
-COPE GUADIX|https://guadix-copesedes-flucast.flumotion.com/copesedes/guadix.mp3.m3u
-COPE HUELVA|https://huelva-copesedes-flucast.flumotion.com/copesedes/huelva.mp3.m3u
-COPE HUESCA|https://huesca-copesedes-flucast.flumotion.com/copesedes/huesca.mp3.m3u
-COPE JACA|https://jaca-copesedes-flucast.flumotion.com/copesedes/jaca.mp3.m3u
-COPE JAÉN|https://jaen-copesedes-flucast.flumotion.com/copesedes/jaen.mp3.m3u
-COPE JEREZ|https://jerez-copesedes-flucast.flumotion.com/copesedes/jerez.mp3.m3u
-COPE LAS PALMAS|https://laspalmas-copesedes-flucast.flumotion.com/copesedes/laspalmas.mp3.m3u
-COPE+ LAS PALMAS|https://laspalmas-mas-copesedes-flucast.flumotion.com/copesedes/laspalmas-mas.mp3.m3u
-COPE LEÓN|https://leon-copesedes-flucast.flumotion.com/copesedes/leon.mp3.m3u
-COPE LLEIDA|https://lleida-copesedes-flucast.flumotion.com/copesedes/lleida.mp3.m3u
-COPE LOGROÑO|https://logrono-copesedes-flucast.flumotion.com/copesedes/logrono.mp3.m3u
-COPE LUGO|https://lugo-copesedes-flucast.flumotion.com/copesedes/lugo.mp3.m3u
-COPE+ LUGO|https://lugo-mas-copesedes-flucast.flumotion.com/copesedes/lugo-mas.mp3.m3u
-CADENA 100 MADRID (MP3)|https://cadena100-cope-flucast.flumotion.com/cope/cadena100.mp3.m3u
-CADENA 100 MADRID (HLS)|https://cadena100-cope.flumotion.com/playlist.m3u8
-COPE MADRID (MP3)|https://madrid-cope-flucast.flumotion.com/cope/madrid.mp3.m3u
-COPE MADRID (HLS)|https://madrid-cope.flumotion.com/playlist.m3u8
-COPE MADRID NET1 (MP3)|https://net1-cope-flucast.flumotion.com/cope/net1.mp3.m3u
-COPE MADRID NET1 (HLS)|https://net1-cope.flumotion.com/playlist.m3u8
-COPE MADRID NET2 (MP3)|https://net2-cope-flucast.flumotion.com/cope/net2.mp3.m3u
-COPE MADRID NET2 (HLS)|https://net2-cope.flumotion.com/playlist.m3u8
-COPE MADRID NET3 (MP3)|https://net3-cope-flucast.flumotion.com/cope/net3.mp3.m3u
-COPE MADRID NET3 (HLS)|https://net3-cope.flumotion.com/playlist.m3u8
-COPE MADRID NET4 (COPE+) (MP3)|https://net4-cope-flucast.flumotion.com/cope/net4.mp3.m3u
-COPE MADRID NET4 (COPE+) (HLS)|https://net4-cope.flumotion.com/playlist.m3u8
-MEGASTAR MADRID (MP3)|https://megastar-cope-flucast.flumotion.com/cope/megastar.mp3.m3u
-MEGASTAR MADRID (HLS)|https://megastar-cope.flumotion.com/playlist.m3u8
-ROCKFM MADRID (MP3)|https://rockfm-cope-flucast.flumotion.com/cope/rockfm.mp3.m3u
-ROCKFM MADRID (HLS)|https://rockfm-cope.flumotion.com/playlist.m3u8
-COPE MÁLAGA|https://malaga-copesedes-flucast.flumotion.com/copesedes/malaga.mp3.m3u
-COPE+ MÁLAGA|https://malaga-mas-copesedes-flucast.flumotion.com/copesedes/malaga-mas.mp3.m3u
-COPE MALLORCA|https://mallorca-copesedes-flucast.flumotion.com/copesedes/mallorca.mp3.m3u
-COPE MENORCA|https://menorca-copesedes-flucast.flumotion.com/copesedes/menorca.mp3.m3u
-COPE ALMENDRALEJO|https://almendralejo-copesedes-flucast.flumotion.com/copesedes/almendralejo.mp3.m3u
-COPE MÉRIDA|https://merida-copesedes-flucast.flumotion.com/copesedes/merida.mp3.m3u
-COPE MOTRIL|https://motril-copesedes-flucast.flumotion.com/copesedes/motril.mp3.m3u
-COPE LORCA|https://lorca-copesedes-flucast.flumotion.com/copesedes/lorca.mp3.m3u
-COPE MURCIA|https://murcia-copesedes-flucast.flumotion.com/copesedes/murcia.mp3.m3u
-COPE+ MURCIA|https://murcia-mas-copesedes-flucast.flumotion.com/copesedes/murcia-mas.mp3.m3u
-COPE ORENSE|https://orense-copesedes-flucast.flumotion.com/copesedes/orense.mp3.m3u
-COPE+ ORENSE|https://orense-mas-copesedes-flucast.flumotion.com/copesedes/orense-mas.mp3.m3u
-COPE ASTURIAS|https://asturias-copesedes-flucast.flumotion.com/copesedes/asturias.mp3.m3u
-COPE AVILÉS|https://aviles-copesedes-flucast.flumotion.com/copesedes/aviles.mp3.m3u
-COPE PALENCIA|https://palencia-copesedes-flucast.flumotion.com/copesedes/palencia.mp3.m3u
-COPE PAMPLONA|https://pamplona-copesedes-flucast.flumotion.com/copesedes/pamplona.mp3.m3u
-COPE+ PAMPLONA|https://pamplona-mas-copesedes-flucast.flumotion.com/copesedes/pamplona-mas.mp3.m3u
-COPE PONFERRADA|https://ponferrada-copesedes-flucast.flumotion.com/copesedes/ponferrada.mp3.m3u
-COPE PONTEVEDRA|https://pontevedra-copesedes-flucast.flumotion.com/copesedes/pontevedra.mp3.m3u
-COPE RIBADEO|https://ribadeo-copesedes-flucast.flumotion.com/copesedes/ribadeo.mp3.m3u
-COPE SALAMANCA|https://salamanca-copesedes-flucast.flumotion.com/copesedes/salamanca.mp3.m3u
-COPE SAN SEBASTIÁN|https://ssansebastian-copesedes-flucast.flumotion.com/copesedes/ssansebastian.mp3.m3u
-COPE+ SAN SEBASTIÁN|https://ssebastian-mas-copesedes-flucast.flumotion.com/copesedes/ssebastian-mas.mp3.m3u
-COPE SANTANDER|https://santander-copesedes-flucast.flumotion.com/copesedes/santander.mp3.m3u
-COPE+ SANTANDER|https://santander-mas-copesedes-flucast.flumotion.com/copesedes/santander-mas.mp3.m3u
-COPE SANTIAGO|https://santiago-copesedes-flucast.flumotion.com/copesedes/santiago.mp3.m3u
-COPE SEGOVIA|https://segovia-copesedes-flucast.flumotion.com/copesedes/segovia.mp3.m3u
-COPE SEVILLA|https://sevilla-copesedes-flucast.flumotion.com/copesedes/sevilla.mp3.m3u
-COPE+ SEVILLA|https://sevilla-mas-copesedes-flucast.flumotion.com/copesedes/sevilla-mas.mp3.m3u
-COPE SORIA|https://soria-copesedes-flucast.flumotion.com/copesedes/soria.mp3.m3u
-COPE REUS-TARRAGONA|https://tarragona-copesedes-flucast.flumotion.com/copesedes/tarragona.mp3.m3u
-COPE TENERIFE|https://tenerife-copesedes-flucast.flumotion.com/copesedes/tenerife.mp3.m3u
-COPE+ TENERIFE|https://tenerife-mas-copesedes-flucast.flumotion.com/copesedes/tenerife-mas.mp3.m3u
-COPE TERUEL|https://teruel-copesedes-flucast.flumotion.com/copesedes/teruel.mp3.m3u
-COPE TOLEDO|https://toledo-copesedes-flucast.flumotion.com/copesedes/toledo.mp3.m3u
-COPE TUDELA|https://tudela-copesedes-flucast.flumotion.com/copesedes/tudela.mp3.m3u
-COPE VALENCIA|https://valencia-copesedes-flucast.flumotion.com/copesedes/valencia.mp3.m3u
-COPE+ VALENCIA|https://valencia-mas-copesedes-flucast.flumotion.com/copesedes/valencia-mas.mp3.m3u
-COPE VALLADOLID|https://valladolid-copesedes-flucast.flumotion.com/copesedes/valladolid.mp3.m3u
-COPE+ VALLADOLID|https://valladolid-mas-copesedes-flucast.flumotion.com/copesedes/valladolid-mas.mp3.m3u
-COPE VIGO|https://vigo-copesedes-flucast.flumotion.com/copesedes/vigo.mp3.m3u
-COPE VILLALBA|https://villalba-copesedes-flucast.flumotion.com/copesedes/villalba.mp3.m3u
-COPE VITORIA|https://vitoria-copesedes-flucast.flumotion.com/copesedes/vitoria.mp3.m3u
-COPE+ VITORIA|https://vitoria-mas-copesedes-flucast.flumotion.com/copesedes/vitoria-mas.mp3.m3u
-COPE ZAMORA|https://zamora-copesedes-flucast.flumotion.com/copesedes/zamora.mp3.m3u
-COPEOM ZAMORA|https://zamora-mas-copesedes-flucast.flumotion.com/copesedes/zamora-mas.mp3.m3u
-COPE ZARAGOZA|https://zaragoza-copesedes-flucast.flumotion.com/copesedes/zaragoza.mp3.m3u
-COPE+ ZARAGOZA|https://zaragoza-mas-copesedes-flucast.flumotion.com/copesedes/zaragoza-mas.mp3.m3u`;
-if(load('seed',0)<1){const have=new Set(stations.map(s=>s.url));SEED.split('\n').forEach((l,i)=>{const[name,url]=l.split('|');if(!have.has(url))stations.push({id:'e'+i,name,url})});save('stations',stations);save('seed',1)}
 // Orden: localidad, después marca y después nombre. Sin localidad conocida, al final.
 const BRANDS=['COPE','COPE+','COPEOM','CADENA 100','ROCKFM','MEGASTAR'],ES=new Intl.Collator('es',{sensitivity:'base',numeric:true});
 const base=n=>n.replace(/\s*\([^)]*\)/g,'').trim(),brand=n=>/^(COPE\+|COPEOM|COPE|CADENA 100|ROCKFM|MEGASTAR)\s+/i.exec(n)?.[1].toUpperCase();
@@ -243,6 +134,16 @@ const lu=mode==='lufs';
 for(const[o,col,p,l,lw]of[[h*.015,'#0002',top,1.09,.013],[0,'#d3200f',top,1.09,.013],[h*.015,'#0002',pos,1.04,.016],[0,INK,pos,1.04,.016]]){x.lineWidth=h*lw;const[a,b]=pt(p,R*l);x.beginPath();x.moveTo(w/2+o,h*1.12+o);x.lineTo(a+o,b+o);x.strokeStyle=col;x.stroke()}
 x.fillStyle='#0d0f12';x.fillRect(0,h*.88,w,h);x.font=`500 ${h*.082}px -apple-system,Arial`;x.textAlign='left';x.textBaseline='middle';
 for(const[t,col,X]of lu?[[id==='L'?'momentánea':'corto plazo','#ccede6',.1],['integrada','#ff5a45',.56]]:[['medio','#ccede6',.26],['pico','#ff5a45',.6]]){x.fillStyle=col;x.fillRect(w*X,h*.932,h*.09,h*.02);x.fillText(t,w*X+h*.12,h*.942)}if(lu)return;x.beginPath();x.arc(w-h*.1275,h*.7425,h*.0425,0,7);x.fillStyle=peak?'#ff331a':'#5c1f1c';x.fill()}
+let corr=null,corKey='';
+// Correlación de fase: +1 mono o en fase, 0 sin relación, -1 un canal invertido. Sin valor si un canal está en silencio (-60 dBFS).
+function phase(v){const c=$('cor'),d=Math.min(devicePixelRatio||1,3),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(!w)return;
+const s=v===null?'–':v.toFixed(2).replace(/^-0\.00$/,'0.00').replace('-','−').replace('.',','),txt=v>=.005?'+'+s:s,key=[w,h,txt].join('|');if(key===corKey)return;corKey=key;
+c.width=w;c.height=h;const x=c.getContext('2d'),x0=20*d,W=w-x0-48*d,mid=x0+W/2,y=h/2,H=16*d,bad=v!==null&&v<0;
+x.fillStyle='#3d1a18';x.fillRect(x0,y-H/2,W/2,H);x.fillStyle='#173226';x.fillRect(mid,y-H/2,W/2,H);
+x.textBaseline='middle';x.font=`700 ${15*d}px -apple-system,Arial`;x.textAlign='left';x.fillStyle='#eef3f2';x.fillText('φ',0,y);
+if(v!==null){const X=mid+v*W/2;x.fillStyle=bad?'#ff3b2499':'#4fe08a88';x.fillRect(Math.min(mid,X),y-H/2,Math.abs(X-mid),H);x.fillStyle='#fff';x.fillRect(Math.max(x0,Math.min(x0+W-3*d,X-1.5*d)),y-H/2-2*d,3*d,H+4*d)}
+x.font=`500 ${11*d}px -apple-system,Arial`;x.fillStyle='#d5dedd';x.fillText('−1',x0+5*d,y);x.textAlign='right';x.fillText('+1',x0+W-6*d,y);x.fillStyle='#a3afae';x.fillRect(mid-d/2,y-H/2,d,H);
+x.fillStyle=bad?'#ff3b24':'#eef3f2';x.font=`600 ${14*d}px ui-monospace,Menlo,monospace`;x.fillText(txt,w,y)}
 let level=[0,0],levelAt=0;
 // Barras de LED: un segmento por dB (cada 0,5 dB en pantallas anchas). La barra es el nivel medio, igual que la aguja oscura;
 // el segmento suelto, el número y la aguja roja son el pico máximo, que se mantiene 1 s y luego baja.
@@ -275,8 +176,9 @@ function setMode(m){save('mode',mode=m);for(const k of['L','R']){faces[k]=null;l
 $('L').setAttribute('aria-label',m==='lufs'?'Sonoridad momentánea':'Vúmetro, canal izquierdo');$('R').setAttribute('aria-label',m==='lufs'?'Sonoridad a corto plazo':'Vúmetro, canal derecho');loudText()}
 function frame(t){requestAnimationFrame(frame);const top=[0,0];
 if(S?.ctx&&S.hist.length){/* se recorren todas las mediciones: ningún pico se pierde */const now=S.ctx.currentTime-(S.ctx.outputLatency||0);let nl=0;while(S.lq.length&&S.lq[0][1]<=now){loud.add(S.lq.shift()[2]);nl=1}if(nl){loudAt=t;loudText()}
-while(S.hist.length&&S.hist[0][0]<=now){const m=S.hist.shift();level=[m[1],m[2]];levelAt=t;top[0]=Math.max(top[0],m[3]);top[1]=Math.max(top[1],m[4])}}
-const f=Math.exp(-Math.max(0,t-levelAt-100)/65),dB=a=>20*Math.log10(a*f+1e-9),avg=a=>dB(a*Math.PI/2),pos=a=>Math.max(0,Math.min(1,P(avg(a))));if(t-loudAt>700&&loud.b.length){loud.b=[];loud.M=loud.S=-99}
+while(S.hist.length&&S.hist[0][0]<=now){const m=S.hist.shift();level=[m[1],m[2]];levelAt=t;corr=m[7];top[0]=Math.max(top[0],m[3]);top[1]=Math.max(top[1],m[4])}}
+const f=Math.exp(-Math.max(0,t-levelAt-100)/65),dB=a=>20*Math.log10(a*f+1e-9),avg=a=>dB(a*Math.PI/2),pos=a=>Math.max(0,Math.min(1,P(avg(a))));phase(t-levelAt>300?null:corr);
+if(t-loudAt>700&&loud.b.length){loud.b=[];loud.M=loud.S=-99}
 const lu=mode==='lufs',ease=1-Math.exp(-Math.min(t-tPrev,100)/70);[loud.M,loud.S].forEach((v,i)=>{v=Math.max(v,-45);shownLU[i]=Math.max(shownLU[i],-45);shownLU[i]+=(v-shownLU[i])*ease});
 leds(t,lu?shownLU:[avg(level[0]),avg(level[1])],top.map(a=>20*Math.log10(a+1e-9)));
 if(lu){const c=v=>Math.max(0,Math.min(1,P(v))),i=c(loud.I);draw('L',c(shownLU[0]),i,false);draw('R',c(shownLU[1]),i,false);return}
@@ -439,7 +341,7 @@ $('fmt').textContent='';if(cur!==lastLoud){loud=new Loud;lastLoud=cur;loudText()
 function stop(){S?.kill();S=null;active=false;$('fmt').textContent='';status('Parado');render();media();keepAwake()}
 function toggle(){if(active)stop();else{const s=cur||stations[0];if(s)play(s)}}
 function skip(d){if(!stations.length)return;const i=stations.findIndex(s=>s.id===cur?.id);play(stations[i<0?0:(i+d+stations.length)%stations.length])}
-function media(){const m=navigator.mediaSession;if(!m)return;m.metadata=cur?new MediaMetadata({title:cur.name,artist:'Radio en directo',artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]}):null;m.playbackState=active?'playing':'paused'}
+function media(){const m=navigator.mediaSession;if(!m)return;m.metadata=cur?new MediaMetadata({title:cur.name,artist:'Radio en directo',artwork:[{src:'icon.png?v=17',sizes:'512x512',type:'image/png'}]}):null;m.playbackState=active?'playing':'paused'}
 for(const[a,f]of[['play',()=>active||toggle()],['pause',stop],['stop',stop],['nexttrack',()=>skip(1)],['previoustrack',()=>skip(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
 async function keepAwake(){const want=active&&!pocket&&!document.hidden;if(want&&!wake)try{const w=await navigator.wakeLock.request('screen');w.onrelease=()=>{if(wake===w)wake=null};if(active)wake=w;else w.release()}catch{}else if(!want&&wake){wake.release().catch(()=>{});wake=null}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S?.ctx&&S.ctx.state!=='running')S.ctx.resume().catch(()=>{});keepAwake()}});
@@ -455,6 +357,19 @@ g.className='go'+(cur?.id===s.id?' on':'');b.textContent=s.name;try{h.textConten
 e.className='ed';e.innerHTML=PEN;e.setAttribute('aria-label','Editar '+s.name);e.onclick=()=>edit(s);li.append(f,g,e);return anyFav&&(i===0||!!s.fav!==!!shown[i-1].fav)?[head(s.fav?'Favoritas':'Todas las demás'),li]:[li]}))}
 function edit(s){editing=s;$('dt').textContent=s?'Editar emisora':'Añadir emisora';$('u').value=s?.url||'';$('n').value=s?.name||'';$('c').value=s?s.city||cityOf(s.name):'';$('err').textContent='';$('del').hidden=!s;$('dlg').showModal()}
 for(const b of $('mode').children)b.onclick=()=>setMode(b.dataset.m);$('rst').onclick=()=>{loud=new Loud;loudText()};setMode(mode==='lufs'?'lufs':'dbfs');
+// Lista en archivo: JSON de esta app o texto con una emisora por línea («Nombre;URL»).
+function parseList(t){let a;try{const j=JSON.parse(t);a=Array.isArray(j)?j:j.stations}catch{a=t.split(/\r?\n/).map(l=>{const m=/^\s*"?(.*?)"?\s*[;,|\t]\s*"?(https?:\/\/[^\s";|]+)/i.exec(l);return m&&{name:m[1],url:m[2]}})}
+return(Array.isArray(a)?a:[]).slice(0,5000).flatMap(s=>{try{const u=new URL(s.url);if(!/^https?:$/.test(u.protocol))return[];const str=v=>typeof v==='string'&&v.trim()?v.trim().slice(0,200):undefined;
+return[{name:str(s.name)||u.hostname,url:String(s.url).trim(),city:str(s.city),fav:s.fav===true||undefined}]}catch{return[]}})}
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let l=[];try{l=parseList(await f.text())}catch{}
+if(!l.length){$('fmsg').textContent='Ese archivo no contiene emisoras.';return}
+const at=new Map(stations.map(s=>[s.name+'|'+s.url,s]));let n=0;
+l.forEach((x,i)=>{const o=at.get(x.name+'|'+x.url);if(o){if(x.city)o.city=x.city;if(x.fav)o.fav=true}else{const s={id:'f'+Date.now()+'-'+i,...x};stations.push(s);at.set(x.name+'|'+x.url,s);n++}});
+sortAll();save('stations',stations);render();$('fmsg').textContent=(n?n+(n===1?' emisora añadida':' emisoras añadidas'):'No había emisoras nuevas')+(l.length>n?` · ${l.length-n} ya estaban`:'')+'.'};
+$('exp').onclick=async()=>{const text=JSON.stringify({app:'RadioVU',stations:stations.map(({name,url,city,fav})=>({name,url,city,fav}))},null,1),name='RadioVU emisoras.json',f=new File([text],name,{type:'application/json'});
+try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
+const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);$('fmsg').textContent='Copia guardada en Descargas.'};
 $('q').oninput=render;$('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('form').noValidate=true;
 $('form').onsubmit=e=>{e.preventDefault();const place=n=>{const c=$('c').value.trim();return c&&ES.compare(c,cityOf(n))&&!(editing&&!editing.city&&c===cityOf(editing.name))?c:undefined};let t=$('u').value.trim(),u;if(t&&!/^[a-z]+:\/\//i.test(t))t='https://'+t;try{u=new URL(t)}catch{}
@@ -467,7 +382,7 @@ $('cancel').onclick=()=>$('dlg').close();$('add').onclick=()=>edit(null);$('play
 $('pocket').checked=pocket;$('pocket').onchange=e=>{save('pocket',pocket=e.target.checked);if(active)play(cur)};
 render();requestAnimationFrame(frame);
 // Si en la web hay una versión más nueva que la guardada por el navegador, se carga.
-const VER=13;
+const VER=18;
 fetch(location.href.split('#')[0],{cache:'reload'}).then(r=>r.text()).then(t=>{const n=+(/const VER=(\d+)/.exec(t)||[])[1];
 if(n>VER&&!active&&!$('dlg').open&&sessionStorage.getItem('ver')!==String(n)){sessionStorage.setItem('ver',n);location.reload()}}).catch(()=>{});
 }
