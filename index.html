@@ -18,11 +18,10 @@ button{background:none;border:0;min-width:44px;min-height:44px;padding:0;touch-a
 canvas{width:100%;aspect-ratio:1.45;border-radius:8px;display:block}
 /* El reproductor queda fijo; la lista pasa por debajo */
 #top{position:sticky;top:0;z-index:1;background:var(--bg);padding-top:max(12px,env(safe-area-inset-top));box-shadow:0 1px 0 var(--line)}
-#rest{padding-top:12px}html{scroll-padding-top:360px}@media(min-width:700px){html{scroll-padding-top:490px}}@media(max-width:480px){#now{min-height:100px!important;padding:6px 0}}
+#rest{padding-top:12px}html{scroll-padding-top:340px}@media(min-width:700px){html{scroll-padding-top:470px}}@media(max-width:480px){#now{min-height:100px!important;padding:6px 0}}
 #led{aspect-ratio:auto;height:66px;border-radius:0;margin-top:10px}
-#cor{aspect-ratio:auto;height:20px;border-radius:0;max-width:300px}
-#mrow{display:flex;align-items:center;gap:8px;min-height:46px}#mrow>div:first-child{flex:1;line-height:1.25}#mi:empty{display:none}#mi{display:block;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}#rst{color:var(--soft)}#rst svg{width:20px;height:20px}
-#mode{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}#mode button{min-width:60px;font-size:14px;font-weight:600;color:var(--soft)}#mode button[aria-pressed=true]{background:var(--accent);color:var(--dark)}
+#cor{aspect-ratio:auto;height:20px;border-radius:0;margin-top:6px}
+
 #now{display:flex;align-items:center;gap:6px;padding:12px 0;min-height:88px}
 #now>div{flex:1}
 #name{font-weight:600;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -45,11 +44,11 @@ dialog input{width:100%;font-size:16px;margin-top:4px;color:var(--ink)}#err{colo
 .row{display:flex;gap:10px}.row button{flex:1;border-radius:10px;background:var(--panel)}.row .ok{background:var(--accent);color:var(--dark);font-weight:600}.row .del{color:var(--warn)}
 @media(orientation:landscape) and (max-height:500px){html{scroll-padding-top:12px}
 main{max-width:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
-#top{box-shadow:none}#meters{max-width:calc((100vh - 226px)*2.9);margin:auto}#now{min-height:66px!important;padding:0}#rest{padding-top:max(12px,env(safe-area-inset-top))}}
+#top{box-shadow:none}#meters{max-width:calc((100vh - 206px)*2.9);margin:auto}#now{min-height:66px!important;padding:0}#rest{padding-top:max(12px,env(safe-area-inset-top))}}
 </style></head><body><main>
 <div id="top"><div id="meters"><canvas id="L" role="img" aria-label="Vúmetro, canal izquierdo"></canvas><canvas id="R" role="img" aria-label="Vúmetro, canal derecho"></canvas></div>
 <canvas id="led" role="img" aria-label="Barras de LED, canales izquierdo y derecho"></canvas>
-<div id="mrow"><div><b id="mi"></b><canvas id="cor" role="img" aria-label="Correlación de fase entre canales, de −1 a +1"></canvas></div><button id="rst" hidden aria-label="Reiniciar la medición integrada"><svg viewBox="0 0 24 24"><path d="M12 5V1.5L7 6.5l5 5V7.5a5 5 0 1 1-5 5H4.5A7.5 7.5 0 1 0 12 5z"/></svg></button><div id="mode" role="group" aria-label="Unidad de medida"><button data-m="dbfs">dBFS</button><button data-m="lufs">LUFS</button></div></div>
+<canvas id="cor" role="img" aria-label="Correlación de fase entre canales, de −1 a +1"></canvas>
 <div id="now"><div><div id="name">Elige una emisora</div><div id="info" role="status">Parado</div><div id="fmt"></div></div>
 <button id="prev" aria-label="Emisora anterior"><svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM19 5v14L8.5 12z"/></svg></button>
 <button id="play" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path id="icon" d="M8 5v14l11-7z"/></svg></button>
@@ -57,7 +56,7 @@ main{max-width:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2f
 </div>
 <div id="rest"><input type="search" id="q" placeholder="Buscar emisora" aria-label="Buscar emisora" autocorrect="off" spellcheck="false" enterkeyhint="search"><p id="none" hidden>Ninguna emisora coincide con la búsqueda.</p><ul id="list"></ul><button id="add">Añadir emisora</button>
 <div class="row" id="files"><button id="imp">Cargar lista</button><button id="exp">Guardar copia</button></div><button id="clr">Vaciar lista</button><p id="fmsg" role="status"></p><input type="file" id="file" accept=".json,.txt,.csv,application/json,text/plain,text/csv" hidden>
-<label class="opt"><span>Modo pantalla bloqueada<small>Reproduce sin vúmetros para que siga sonando al bloquear el iPhone</small></span><input type="checkbox" id="pocket"></label><p id="ver">Versión 19 · escala de −40 a 0</p></div>
+<p id="ver">Versión 20 · escala de −40 a 0 dBFS</p></div>
 </main>
 <dialog id="dlg"><form id="form" method="dialog"><h2 id="dt">Añadir emisora</h2>
 <label>Dirección del stream<input type="url" id="u" placeholder="https://…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -72,24 +71,14 @@ main{max-width:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2f
 registerProcessor('radio',class extends AudioWorkletProcessor{
 constructor(){super();this.cap=Math.floor(sampleRate*40);this.b=[new Float32Array(this.cap),new Float32Array(this.cap)];
 this.r=0;this.n=0;this.used=0;this.open=false;this.avg=[0,0];this.al=1-Math.exp(-1/(sampleRate*.3/Math.log(100)));this.c=0;this.mx=[0,0];this.q=[0,0,0];this.qd=Math.exp(-128/(sampleRate*.3));
-// Filtro K de ITU-R BS.1770 calculado para la frecuencia real del audio
-const sh=(f,Q)=>{const K=Math.tan(Math.PI*f/sampleRate);return[K,1+K/Q+K*K,Q]};
-{const[K,a0,Q]=sh(1681.974450955533,.7071752369554196),V=10**(3.999843853973347/20),B=V**.4996667741545416;
-this.f1=[(V+B*K/Q+K*K)/a0,2*(K*K-V)/a0,(V-B*K/Q+K*K)/a0,2*(K*K-1)/a0,(1-K/Q+K*K)/a0]}
-{const[K,a0,Q]=sh(38.13547087602444,.5003270373238773);this.f2=[1,-2,1,2*(K*K-1)/a0,(1-K/Q+K*K)/a0]}
-this.st=[new Float64Array(4),new Float64Array(4)];this.z=0;this.zn=0;this.zN=Math.round(sampleRate/10);
 this.port.onmessage=e=>{const[l,r]=e.data,m=Math.min(l.length,this.cap-this.n);let w=(this.r+this.n)%this.cap;
 for(let i=0;i<m;i++){this.b[0][w]=l[i];this.b[1][w]=r[i];if(++w===this.cap)w=0}this.n+=m;this.used+=l.length-m}}
-k(m){const[a0,a1,a2,a3,a4]=this.f1,[,,,c3,c4]=this.f2;
-for(let i=0,p=this.r;i<m;i++){for(let c=0;c<2;c++){const s=this.st[c],x=this.b[c][p];
-const w=x-a3*s[0]-a4*s[1],y=a0*w+a1*s[0]+a2*s[1];s[1]=s[0];s[0]=w;const u=y-c3*s[2]-c4*s[3],o=u-2*s[2]+s[3];s[3]=s[2];s[2]=u;this.z+=o*o}
-if(++p===this.cap)p=0;if(++this.zn===this.zN){this.port.postMessage(['lu',currentTime,this.z/this.zN]);this.z=this.zn=0}}}
 process(_,[out]){const N=out[0].length;if(!this.open&&this.n>sampleRate*1.5)this.open=true;const m=this.open?Math.min(N,this.n):0;
 for(let c=0;c<2;c++){const o=out[c],b=this.b[c];let p=this.r,a=this.avg[c],t=0;
 for(let i=0;i<N;i++){let v=0;if(i<m){v=b[p];if(++p===this.cap)p=0}if(o)o[i]=v;v=Math.abs(v);a+=this.al*(v-a);if(v>t)t=v}
 this.avg[c]=a;if(t>this.mx[c])this.mx[c]=t}
 if(m){let a=0,b=0,c=0;for(let i=0,p=this.r;i<m;i++){const l=this.b[0][p],r=this.b[1][p];a+=l*r;b+=l*l;c+=r*r;if(++p===this.cap)p=0}
-const q=this.q,d=this.qd,e=(1-d)/m;q[0]=q[0]*d+a*e;q[1]=q[1]*d+b*e;q[2]=q[2]*d+c*e;this.k(m)}this.r=(this.r+m)%this.cap;this.n-=m;this.used+=m;if(m<N)this.open=false;
+const q=this.q,d=this.qd,e=(1-d)/m;q[0]=q[0]*d+a*e;q[1]=q[1]*d+b*e;q[2]=q[2]*d+c*e;}this.r=(this.r+m)%this.cap;this.n-=m;this.used+=m;if(m<N)this.open=false;
 if(++this.c%4===0)this.port.postMessage([currentTime,this.avg[0],this.avg[1],this.mx[0],this.mx[1],this.used,this.open,m&&Math.min(this.q[1],this.q[2])>1e-6?this.q[0]/Math.sqrt(this.q[1]*this.q[2]):null]);if(this.c%4===0)this.mx=[0,0];return true}})
 </script>
 <script>
@@ -104,38 +93,36 @@ const cityOf=n=>{const b=brand(n);return b?base(n).slice(b.length).replace(/\s+N
 const sortAll=()=>stations.sort((a,b)=>{if(!a.fav!==!b.fav)return a.fav?-1:1;const x=a.city||cityOf(a.name),y=b.city||cityOf(b.name);if(!x!==!y)return x?-1:1;
 const r=s=>{const i=BRANDS.indexOf(brand(s.name));return i<0?99:i};return ES.compare(x,y)||r(a)-r(b)||ES.compare(base(a.name),base(b.name))});
 sortAll();
-let pocket=load('pocket',false),cur=null,active=false,S=null,editing=null,wake=null;
+let cur=null,active=false,S=null,editing=null,wake=null;
 const el=$('el');
 
 // ---------- Vúmetros ----------
 // Escala lineal en decibelios, de -40 a 0 dBFS. Una senoide a plena escala marca 0.
 // El piloto de pico se enciende al llegar a 0 dBFS (0,01 dB de margen: el máximo de 16 bits es -0,0003).
 const CLIP=-.01;
-const MARKS=Array.from({length:21},(_,i)=>{const v=i*2-40;return[v,v%10?'':v?'−'+-v:'0']}),P=v=>(v+40)/40,HOT=-12,INK='#0f2126',RED='#cc291a',OKC='#0b7a3e',OVER='#a84a00';
-let mode=load('mode','dbfs');
+const MARKS=Array.from({length:21},(_,i)=>{const v=i*2-40;return[v,v%10?'':v?'−'+-v:'0']}),P=v=>(v+40)/40,HOT=-12,INK='#0f2126',RED='#cc291a';
 const geo=(w,h)=>(p,r)=>{const a=(p*2-1)*37*Math.PI/180;return[w/2+r*Math.sin(a),h*1.12-r*Math.cos(a)]};
-function face(w,h,id){const lu=mode==='lufs',ch=lu?{L:'M',R:'S'}[id]:id;const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),R=h*.84,pt=geo(w,h);
+function face(w,h,ch){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),R=h*.84,pt=geo(w,h);
 const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ccede6');g.addColorStop(1,'#6bb2b0');x.fillStyle=g;x.fillRect(0,0,w,h);
 const arc=(a,b,r,col,lw)=>{x.beginPath();for(let i=0;i<=40;i++)x.lineTo(...pt(a+(b-a)*i/40,r));x.strokeStyle=col;x.lineWidth=lw;x.stroke()};
-if(lu){arc(0,P(-24),R,INK,h*.01);arc(P(-24),P(-22),R+h*.025,OKC,h*.06);arc(P(-22),1,R+h*.012,OVER,h*.035)}else{arc(0,P(HOT),R,INK,h*.01);arc(P(HOT),1,R+h*.012,RED,h*.035)}x.textAlign='center';x.textBaseline='middle';
-for(const[v,l]of MARKS){const col=lu?(v>=-22?OVER:v>=-24?OKC:INK):v>=HOT?RED:INK;x.strokeStyle=x.fillStyle=col;x.lineWidth=h*.012;x.beginPath();x.moveTo(...pt(P(v),R));x.lineTo(...pt(P(v),R+h*(l?.085:.05)));x.stroke();
+arc(0,P(HOT),R,INK,h*.01);arc(P(HOT),1,R+h*.012,RED,h*.035);x.textAlign='center';x.textBaseline='middle';
+for(const[v,l]of MARKS){const col=v>=HOT?RED:INK;x.strokeStyle=x.fillStyle=col;x.lineWidth=h*.012;x.beginPath();x.moveTo(...pt(P(v),R));x.lineTo(...pt(P(v),R+h*(l?.085:.05)));x.stroke();
 if(l){x.font=`600 ${h*.092}px -apple-system,Arial`;x.fillText(l,...pt(P(v),R+h*.145))}}
-x.fillStyle=INK;x.font=`500 ${h*.13}px -apple-system,Arial`;x.fillText(lu?'LUFS':'dBFS',w/2,h*.56);x.font=`700 ${h*.15}px -apple-system,Arial`;x.fillText(ch,h*.13,h*.745);return c}
+x.fillStyle=INK;x.font=`500 ${h*.13}px -apple-system,Arial`;x.fillText('dBFS',w/2,h*.56);x.font=`700 ${h*.15}px -apple-system,Arial`;x.fillText(ch,h*.13,h*.745);return c}
 const faces={},last={};
 function draw(id,pos,top,peak){const c=$(id),d=Math.min(devicePixelRatio||1,3),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(!w)return;
 const key=[w,h,pos.toFixed(4),top.toFixed(4),peak].join();if(last[id]===key)return;last[id]=key;
 if(c.width!==w||c.height!==h||!faces[id]){c.width=w;c.height=h;faces[id]=face(w,h,id)}
 const x=c.getContext('2d'),pt=geo(w,h),R=h*.84;x.drawImage(faces[id],0,0);
-const lu=mode==='lufs';
-// dBFS: aguja roja = pico retenido, oscura = nivel medio. LUFS: roja = integrada, oscura = momentánea (M) o corto plazo (S).
+// Aguja roja: pico retenido. Aguja oscura, encima: nivel medio.
 for(const[o,col,p,l,lw]of[[h*.015,'#0002',top,1.09,.013],[0,'#d3200f',top,1.09,.013],[h*.015,'#0002',pos,1.04,.016],[0,INK,pos,1.04,.016]]){x.lineWidth=h*lw;const[a,b]=pt(p,R*l);x.beginPath();x.moveTo(w/2+o,h*1.12+o);x.lineTo(a+o,b+o);x.strokeStyle=col;x.stroke()}
 x.fillStyle='#0d0f12';x.fillRect(0,h*.88,w,h);x.font=`500 ${h*.082}px -apple-system,Arial`;x.textAlign='left';x.textBaseline='middle';
-for(const[t,col,X]of lu?[[id==='L'?'momentánea':'corto plazo','#ccede6',.1],['integrada','#ff5a45',.56]]:[['medio','#ccede6',.26],['pico','#ff5a45',.6]]){x.fillStyle=col;x.fillRect(w*X,h*.932,h*.09,h*.02);x.fillText(t,w*X+h*.12,h*.942)}if(lu)return;x.beginPath();x.arc(w-h*.1275,h*.7425,h*.0425,0,7);x.fillStyle=peak?'#ff331a':'#5c1f1c';x.fill()}
+for(const[t,col,X]of[['medio','#ccede6',.26],['pico','#ff5a45',.6]]){x.fillStyle=col;x.fillRect(w*X,h*.932,h*.09,h*.02);x.fillText(t,w*X+h*.12,h*.942)}x.beginPath();x.arc(w-h*.1275,h*.7425,h*.0425,0,7);x.fillStyle=peak?'#ff331a':'#5c1f1c';x.fill()}
 let corr=null,corKey='';
 // Correlación de fase: +1 mono o en fase, 0 sin relación, -1 un canal invertido. Sin valor si un canal está en silencio (-60 dBFS).
 function phase(v){const c=$('cor'),d=Math.min(devicePixelRatio||1,3),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(!w)return;
 const s=v===null?'–':v.toFixed(2).replace(/^-0\.00$/,'0.00').replace('-','−').replace('.',','),txt=v>=.005?'+'+s:s,key=[w,h,txt].join('|');if(key===corKey)return;corKey=key;
-c.width=w;c.height=h;const x=c.getContext('2d'),x0=15*d,W=w-x0-44*d,mid=x0+W/2,y=h/2,H=12*d,bad=v!==null&&v<0;
+c.width=w;c.height=h;const x=c.getContext('2d'),x0=20*d,W=w-x0-48*d,mid=x0+W/2,y=h/2,H=12*d,bad=v!==null&&v<0;
 x.fillStyle='#3d1a18';x.fillRect(x0,y-H/2,W/2,H);x.fillStyle='#173226';x.fillRect(mid,y-H/2,W/2,H);
 x.textBaseline='middle';x.font=`700 ${13*d}px -apple-system,Arial`;x.textAlign='left';x.fillStyle='#eef3f2';x.fillText('φ',0,y);
 if(v!==null){const X=mid+v*W/2;x.fillStyle=bad?'#ff3b2499':'#4fe08a88';x.fillRect(Math.min(mid,X),y-H/2,Math.abs(X-mid),H);x.fillStyle='#fff';x.fillRect(Math.max(x0,Math.min(x0+W-3*d,X-1.5*d)),y-H/2-2*d,3*d,H+4*d)}
@@ -149,49 +136,32 @@ const hold=[{v:-99,t:0},{v:-99,t:0}];let ledKey='',tPrev=0;
 function leds(t,lv,pk){const dt=Math.min(t-tPrev,100);tPrev=t;
 hold.forEach((h,i)=>{if(pk[i]>=h.v){h.v=pk[i];h.t=t}else if(t-h.t>1000)h.v-=dt*.03});
 const c=$('led'),d=Math.min(devicePixelRatio||1,3),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(!w)return;
-const N=c.clientWidth>=600?80:40,q=40/N,on=lv.map(v=>Math.max(0,Math.min(N,Math.round((v+40)/q)))),top=(mode==='lufs'?[loud.I,loud.I]:hold.map(h=>h.v)).map(v=>v>-40?Math.min(N-1,Math.ceil((v+40)/q)-1):-1),
-lu=mode==='lufs',txt=lu?[num(loud.M),num(loud.S)]:hold.map(h=>num(h.v)),key=[w,h,on,top,txt,lu].join('|');if(key===ledKey)return;ledKey=key;
+const N=c.clientWidth>=600?80:40,q=40/N,on=lv.map(v=>Math.max(0,Math.min(N,Math.round((v+40)/q)))),top=hold.map(({v})=>v>-40?Math.min(N-1,Math.ceil((v+40)/q)-1):-1),
+txt=hold.map(h=>num(h.v)),key=[w,h,on,top,txt].join('|');if(key===ledKey)return;ledKey=key;
 c.width=w;c.height=h;const x=c.getContext('2d'),x0=20*d,s=(w-x0-48*d)/N,H=18*d;x.textBaseline='middle';
-for(let r=0;r<2;r++){const y=r*(H+5*d);x.fillStyle='#eef3f2';x.font=`700 ${14*d}px -apple-system,Arial`;x.textAlign='left';x.fillText((lu?'MS':'LR')[r],0,y+H/2);
-x.textAlign='right';x.fillStyle=!lu&&hold[r].v>=CLIP?'#ff3b24':'#eef3f2';x.font=`600 ${14*d}px ui-monospace,Menlo,monospace`;x.fillText(txt[r],w,y+H/2);
-for(let i=0;i<N;i++){const v=i*q-40,hot=v>=HOT,lit=i<on[r]||i===top[r];x.fillStyle=lu?(i===top[r]?'#ff3b24':v>=-22?(lit?'#ffa632':'#3b2912'):v>=-24?(lit?'#3df08a':'#12502d'):(lit?'#5ab9e6':'#14303d')):hot?(lit?'#ff3b24':'#3d1a18'):(lit?'#4fe08a':'#173226');x.fillRect(x0+i*s,y,s-Math.max(1,1.2*d),H)}}
-x.font=`500 ${11*d}px -apple-system,Arial`;x.textAlign='center';for(let v=-40;v<=0;v+=5){x.fillStyle=!lu&&v>=HOT?'#ff8a78':'#a3afae';x.fillText(v?'−'+-v:'0',x0+(v+40)/q*s,h-8*d)}x.fillStyle='#a3afae';x.textAlign='right';x.fillText(lu?'LUFS':'pico',w,h-8*d)}
+for(let r=0;r<2;r++){const y=r*(H+5*d);x.fillStyle='#eef3f2';x.font=`700 ${14*d}px -apple-system,Arial`;x.textAlign='left';x.fillText('LR'[r],0,y+H/2);
+x.textAlign='right';x.fillStyle=hold[r].v>=CLIP?'#ff3b24':'#eef3f2';x.font=`600 ${14*d}px ui-monospace,Menlo,monospace`;x.fillText(txt[r],w,y+H/2);
+for(let i=0;i<N;i++){const v=i*q-40,hot=v>=HOT,lit=i<on[r]||i===top[r];x.fillStyle=hot?(lit?'#ff3b24':'#3d1a18'):(lit?'#4fe08a':'#173226');x.fillRect(x0+i*s,y,s-Math.max(1,1.2*d),H)}}
+x.font=`500 ${11*d}px -apple-system,Arial`;x.textAlign='center';for(let v=-40;v<=0;v+=5){x.fillStyle=v>=HOT?'#ff8a78':'#a3afae';x.fillText(v?'−'+-v:'0',x0+(v+40)/q*s,h-8*d)}x.fillStyle='#a3afae';x.textAlign='right';x.fillText('pico',w,h-8*d)}
 
-// ---------- Sonoridad (EBU R128 / ITU-R BS.1770-4) ----------
-const LU=z=>z>0?10*Math.log10(z)-.691:-99;
-class Loud{constructor(){this.b=[];this.n=new Float64Array(900);this.e=new Float64Array(900);this.t=0;this.M=this.S=this.I=-99}
-add(z){const b=this.b;b.push(z);if(b.length>30)b.shift();this.t+=.1;if(b.length<4)return;
-const m=(b.at(-1)+b.at(-2)+b.at(-3)+b.at(-4))/4;this.M=LU(m);if(b.length===30)this.S=LU(b.reduce((p,c)=>p+c)/30);
-// Integrada: puerta absoluta de -70 LUFS y relativa de -10 LU, con histograma de 0,1 LU
-if(this.M>=-70){const i=Math.min(899,Math.floor((this.M+70)*10));this.n[i]++;this.e[i]+=m}
-let n=0,e=0;for(let i=0;i<900;i++){n+=this.n[i];e+=this.e[i]}if(!n)return;
-const g=Math.max(0,Math.round((LU(e/n)-10+70)*10));n=e=0;for(let i=g;i<900;i++){n+=this.n[i];e+=this.e[i]}if(n)this.I=LU(e/n)}}
-let loud=new Loud,loudAt=0;const shownLU=[-99,-99];
-function loudText(){const s=Math.floor(loud.t+.05),p=v=>String(v).padStart(2,'0'),m=Math.floor(s/60);
-$('mi').textContent=mode==='lufs'?'Integrada '+num(loud.I)+(s?' · '+(m>=60?Math.floor(m/60)+':'+p(m%60):m)+':'+p(s%60):''):''}
-function setMode(m){save('mode',mode=m);for(const k of['L','R']){faces[k]=null;last[k]=''}ledKey='';for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===m);$('rst').hidden=m!=='lufs';
-$('L').setAttribute('aria-label',m==='lufs'?'Sonoridad momentánea':'Vúmetro, canal izquierdo');$('R').setAttribute('aria-label',m==='lufs'?'Sonoridad a corto plazo':'Vúmetro, canal derecho');loudText()}
 function frame(t){requestAnimationFrame(frame);const top=[0,0];
-if(S?.ctx&&S.hist.length){/* se recorren todas las mediciones: ningún pico se pierde */const now=S.ctx.currentTime-(S.ctx.outputLatency||0);let nl=0;while(S.lq.length&&S.lq[0][1]<=now){loud.add(S.lq.shift()[2]);nl=1}if(nl){loudAt=t;loudText()}
+if(S?.ctx&&S.hist.length){/* se recorren todas las mediciones: ningún pico se pierde */const now=S.ctx.currentTime-(S.ctx.outputLatency||0);
 while(S.hist.length&&S.hist[0][0]<=now){const m=S.hist.shift();level=[m[1],m[2]];levelAt=t;corr=m[7];top[0]=Math.max(top[0],m[3]);top[1]=Math.max(top[1],m[4])}}
 const f=Math.exp(-Math.max(0,t-levelAt-100)/65),dB=a=>20*Math.log10(a*f+1e-9),avg=a=>dB(a*Math.PI/2),pos=a=>Math.max(0,Math.min(1,P(avg(a))));phase(t-levelAt>300?null:corr);
-if(t-loudAt>700&&loud.b.length){loud.b=[];loud.M=loud.S=-99}
-const lu=mode==='lufs',ease=1-Math.exp(-Math.min(t-tPrev,100)/70);[loud.M,loud.S].forEach((v,i)=>{v=Math.max(v,-45);shownLU[i]=Math.max(shownLU[i],-45);shownLU[i]+=(v-shownLU[i])*ease});
-leds(t,lu?shownLU:[avg(level[0]),avg(level[1])],top.map(a=>20*Math.log10(a+1e-9)));
-if(lu){const c=v=>Math.max(0,Math.min(1,P(v))),i=c(loud.I);draw('L',c(shownLU[0]),i,false);draw('R',c(shownLU[1]),i,false);return}
+leds(t,[avg(level[0]),avg(level[1])],top.map(a=>20*Math.log10(a+1e-9)));
 const pk=hold.map(o=>Math.max(0,Math.min(1,P(o.v))));draw('L',pos(level[0]),pk[0],hold[0].v>=CLIP);draw('R',pos(level[1]),pk[1],hold[1].v>=CLIP)}
 
 // ---------- Sesión de reproducción ----------
 class Unsupported extends Error{}
 class Session{
-constructor(st){this.st=st;this.dead=false;this.ab=new AbortController;this.hist=[];this.lq=[];this.sent=0;this.used=0;this.got=false;this.native=false;this.playing=false;
-const AC=window.AudioContext||window.webkitAudioContext;if(!pocket&&AC&&window.AudioWorkletNode){try{this.ctx=new AC({sampleRate:st.rate||44100})}catch{this.ctx=new AC}this.ctx.resume?.()}}
+constructor(st){this.st=st;this.dead=false;this.ab=new AbortController;this.hist=[];this.sent=0;this.used=0;this.got=false;this.native=false;this.playing=false;
+const AC=window.AudioContext||window.webkitAudioContext;if(AC&&window.AudioWorkletNode){try{this.ctx=new AC({sampleRate:st.rate||44100})}catch{this.ctx=new AC}this.ctx.resume?.()}}
 get buffered(){return this.ctx?(this.sent-this.used)/this.ctx.sampleRate:0}
 async start(){
 if(this.ctx)try{
 const u=URL.createObjectURL(new Blob([$('wk').textContent],{type:'text/javascript'}));await this.ctx.audioWorklet.addModule(u);URL.revokeObjectURL(u);if(this.dead)return;
 this.node=new AudioWorkletNode(this.ctx,'radio',{numberOfInputs:0,outputChannelCount:[2]});this.node.connect(this.ctx.destination);
-this.node.port.onmessage=e=>{if(this.dead)return;const d=e.data;if(d[0]==='lu'){this.lq.push(d);if(this.lq.length>100)this.lq.shift();return}this.used=d[5];this.hist.push(d);if(this.hist.length>400)this.hist.shift();
+this.node.port.onmessage=e=>{if(this.dead)return;const d=e.data;this.used=d[5];this.hist.push(d);if(this.hist.length>400)this.hist.shift();
 if(d[6]!==this.playing){this.playing=d[6];if(d[6])status('En directo');else if(this.got)status('Cargando audio…')}};
 }catch{this.closeCtx()}
 if(this.dead)return;
@@ -249,7 +219,7 @@ this.sent+=l.length;this.node.port.postMessage([l,r],[l.buffer,r.buffer])}
 
 // Sin permiso para leer los datos: suena con el reproductor del iPhone, sin medir.
 async goNative(){this.closeCtx();if(this.dead)return;$('fmt').textContent='';this.native=true;let tries=0,at=0;const urls=[...new Set([this.direct,noList(this.st.url),this.st.url].filter(Boolean))];
-const note=pocket?'En directo · vúmetros desactivados':'En directo · esta emisora no permite medir el audio';
+const note='En directo · esta emisora no permite medir el audio';
 el.onplaying=()=>{if(!this.dead){tries=0;status(note)}};el.onwaiting=()=>{if(!this.dead)status('Cargando audio…')};
 const bad=async()=>{if(this.dead)return;at++;if(++tries>urls.length+2)return fail(location.protocol==='https:'&&/^http:/i.test(this.st.url)?'No suena: la emisora parece ofrecer solo http, y el navegador exige https':'No se pudo reproducir esta emisora');
 status('Reconectando…');await sleep(tries<urls.length?100:1500*tries);if(!this.dead)go()};
@@ -329,18 +299,17 @@ const url=abs(l,b);if(!url)continue;if(bw!==null){const s=bw<=4e5?bw:-bw;if(s>be
 function status(t,bad){$('info').textContent=t;$('info').className=bad?'bad':''}
 function fail(t){stop();status(t,true)}
 const SILENCE='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
-let lastLoud=null;
 function play(st){S?.kill();cur=st;active=true;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 // Se activa el reproductor dentro del toque; iOS no deja hacerlo después.
 el.src=SILENCE;el.play().catch(()=>{});
-$('fmt').textContent='';if(cur!==lastLoud){loud=new Loud;lastLoud=cur;loudText()}S=new Session(st);status('Conectando…');render();media();keepAwake();S.start().catch(()=>fail('No se pudo reproducir esta emisora'))}
+$('fmt').textContent='';S=new Session(st);status('Conectando…');render();media();keepAwake();S.start().catch(()=>fail('No se pudo reproducir esta emisora'))}
 function stop(){S?.kill();S=null;active=false;$('fmt').textContent='';status('Parado');render();media();keepAwake()}
 function toggle(){if(active)stop();else{const s=cur||stations[0];if(s)play(s)}}
 function skip(d){if(!stations.length)return;const i=stations.findIndex(s=>s.id===cur?.id);play(stations[i<0?0:(i+d+stations.length)%stations.length])}
 function media(){const m=navigator.mediaSession;if(!m)return;m.metadata=cur?new MediaMetadata({title:cur.name,artist:'Radio en directo',artwork:[{src:'icon.png?v=17',sizes:'512x512',type:'image/png'}]}):null;m.playbackState=active?'playing':'paused'}
 for(const[a,f]of[['play',()=>active||toggle()],['pause',stop],['stop',stop],['nexttrack',()=>skip(1)],['previoustrack',()=>skip(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
-async function keepAwake(){const want=active&&!pocket&&!document.hidden;if(want&&!wake)try{const w=await navigator.wakeLock.request('screen');w.onrelease=()=>{if(wake===w)wake=null};if(active)wake=w;else w.release()}catch{}else if(!want&&wake){wake.release().catch(()=>{});wake=null}}
+async function keepAwake(){const want=active&&!document.hidden;if(want&&!wake)try{const w=await navigator.wakeLock.request('screen');w.onrelease=()=>{if(wake===w)wake=null};if(active)wake=w;else w.release()}catch{}else if(!want&&wake){wake.release().catch(()=>{});wake=null}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S?.ctx&&S.ctx.state!=='running')S.ctx.resume().catch(()=>{});keepAwake()}});
 
 const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -353,7 +322,6 @@ f.className='st'+(s.fav?' on':'');f.innerHTML=STAR;f.setAttribute('aria-label','
 g.className='go'+(cur?.id===s.id?' on':'');b.textContent=s.name;g.append(b);g.onclick=()=>active&&cur?.id===s.id?stop():play(s);
 e.className='ed';e.innerHTML=PEN;e.setAttribute('aria-label','Editar '+s.name);e.onclick=()=>edit(s);li.append(f,g,e);return anyFav&&(i===0||!!s.fav!==!!shown[i-1].fav)?[head(s.fav?'Favoritas':'Todas las demás'),li]:[li]}))}
 function edit(s){editing=s;$('dt').textContent=s?'Editar emisora':'Añadir emisora';$('u').value=s?.url||'';$('n').value=s?.name||'';$('c').value=s?s.city||cityOf(s.name):'';$('err').textContent='';$('del').hidden=!s;$('dlg').showModal()}
-for(const b of $('mode').children)b.onclick=()=>setMode(b.dataset.m);$('rst').onclick=()=>{loud=new Loud;loudText()};setMode(mode==='lufs'?'lufs':'dbfs');
 // Lista en archivo: JSON de esta app o texto con una emisora por línea («Nombre;URL»).
 function parseList(t){let a;try{const j=JSON.parse(t);a=Array.isArray(j)?j:j.stations}catch{a=t.split(/\r?\n/).map(l=>{const m=/^\s*"?(.*?)"?\s*[;,|\t]\s*"?(https?:\/\/[^\s";|]+)/i.exec(l);return m&&{name:m[1],url:m[2]}})}
 return(Array.isArray(a)?a:[]).slice(0,5000).flatMap(s=>{try{const u=new URL(s.url);if(!/^https?:$/.test(u.protocol))return[];const str=v=>typeof v==='string'&&v.trim()?v.trim().slice(0,200):undefined;
@@ -379,10 +347,9 @@ if(s){const ch=s.url!==u.href;s.city=place(name);s.name=name;s.url=u.href;if(ch)
 else{const x={id:String(Date.now()),name,url:u.href,city:place(name)};stations.push(x);sortAll();save('stations',stations);play(x)}};
 $('del').onclick=()=>{const s=editing;$('dlg').close();stations=stations.filter(x=>x!==s);save('stations',stations);if(cur===s){stop();cur=null;media()}render()};
 $('cancel').onclick=()=>$('dlg').close();$('add').onclick=()=>edit(null);$('play').onclick=toggle;$('prev').onclick=()=>skip(-1);$('next').onclick=()=>skip(1);
-$('pocket').checked=pocket;$('pocket').onchange=e=>{save('pocket',pocket=e.target.checked);if(active)play(cur)};
 render();requestAnimationFrame(frame);
 // Si en la web hay una versión más nueva que la guardada por el navegador, se carga.
-const VER=19;
+const VER=20;
 fetch(location.href.split('#')[0],{cache:'reload'}).then(r=>r.text()).then(t=>{const n=+(/const VER=(\d+)/.exec(t)||[])[1];
 if(n>VER&&!active&&!document.querySelector('dialog[open]')&&sessionStorage.getItem('ver')!==String(n)){sessionStorage.setItem('ver',n);location.reload()}}).catch(()=>{});
 }
