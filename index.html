@@ -30,7 +30,7 @@ canvas{width:100%;aspect-ratio:1.45;border-radius:8px;display:block}
 svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
 #list{list-style:none;margin:0;padding:0;background:var(--panel);border-radius:12px;overflow:hidden}
 #list li{display:flex;border-top:1px solid var(--line)}#list li:first-child{border:0}
-#list .go{flex:1;min-height:48px;text-align:left;padding:10px 4px 10px 2px}#list .st{flex:none;width:46px}#list .st svg{fill:none;stroke:var(--soft);stroke-width:1.6;stroke-linejoin:round}#list .st.on svg{fill:#ffc94d;stroke:#ffc94d}#list .hd{padding:8px 14px 6px;font-size:13px;font-weight:600;color:var(--soft);background:var(--bg);border:0}#list .hd+li{border:0}#list b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .go{flex:1;min-height:48px;text-align:left;padding:10px 4px 10px 2px}#list .st,#list .ed{flex:none;width:46px}#list .ed{color:var(--soft)}#list .ed svg{width:19px;height:19px}#list .st svg{fill:none;stroke:var(--soft);stroke-width:1.6;stroke-linejoin:round}#list .st.on svg{fill:#ffc94d;stroke:#ffc94d}#list .hd{padding:8px 14px 6px;font-size:13px;font-weight:600;color:var(--soft);background:var(--bg);border:0}#list .hd+li{border:0}#list b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font-size:13px}#list .on b{color:var(--accent)}
 #ver{color:var(--soft);font-size:13px;text-align:center}#clr{width:100%;color:var(--warn)}#fmsg{color:var(--soft);font-size:14px;margin:10px 0}#fmsg:empty{display:none}#files{margin-bottom:12px}#files button{color:var(--accent)}
 #add{width:100%;margin:12px 0 10px;border-radius:12px;background:var(--panel);color:var(--accent);font-weight:600}
@@ -45,6 +45,7 @@ dialog input{width:100%;font-size:16px;margin-top:4px;color:var(--ink)}#err{colo
 @media(orientation:landscape) and (max-height:500px){html{scroll-padding-top:12px}
 main{max-width:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
 #top{box-shadow:none}#meters{max-width:calc((100vh - 226px)*2.9);margin:auto}#now{min-height:66px!important;padding:0}#rest{padding-top:max(12px,env(safe-area-inset-top))}}
+#del[hidden]{display:none}
 </style></head><body><main>
 <div id="top"><div id="meters"><canvas id="L" role="img" aria-label="Vúmetro, canal izquierdo"></canvas><canvas id="R" role="img" aria-label="Vúmetro, canal derecho"></canvas></div>
 <canvas id="led" role="img" aria-label="Barras de LED, canales izquierdo y derecho"></canvas>
@@ -56,12 +57,12 @@ main{max-width:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2f
 </div>
 <div id="rest"><input type="search" id="q" placeholder="Buscar emisora" aria-label="Buscar emisora" autocorrect="off" spellcheck="false" enterkeyhint="search"><p id="none" hidden>Ninguna emisora coincide con la búsqueda.</p><ul id="list"></ul><button id="add">Añadir emisora</button>
 <div class="row" id="files"><button id="imp">Cargar lista</button><button id="exp">Guardar copia</button></div><button id="clr">Vaciar lista</button><p id="fmsg" role="status"></p><input type="file" id="file" accept=".json,.txt,.csv,application/json,text/plain,text/csv" hidden>
-<p id="ver">Versión 21 · escala de −40 a 0 dBFS</p></div>
+<p id="ver">Versión 23 · escala de −40 a 0 dBFS</p></div>
 </main>
 <dialog id="dlg"><form id="form" method="dialog"><h2 id="dt">Añadir emisora</h2>
 <label>Dirección del stream<input type="url" id="u" placeholder="https://…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
 <label>Nombre<input type="text" id="n" placeholder="Mi emisora"></label><label>Localidad (opcional, para ordenar la lista)<input type="text" id="c" autocorrect="off"></label><p id="err"></p>
-<div class="row"><button type="button" id="cancel">Cancelar</button><button class="ok">Guardar</button></div></form></dialog>
+<div class="row"><button type="button" class="del" id="del">Borrar</button><button type="button" id="cancel">Cancelar</button><button class="ok">Guardar</button></div></form></dialog>
 <dialog id="cd"><h2>¿Vaciar la lista?</h2><p id="ct"></p><div class="row"><button id="cn">Cancelar</button><button id="cy" class="del">Vaciar</button></div></dialog>
 <audio id="el" playsinline></audio>
 <!-- Decodificador MP3: mpg123-decoder (MIT, Ethan Halsall) con mpg123 (LGPL 2.1) -->
@@ -96,7 +97,7 @@ const cityOf=n=>{const b=brand(n);return b?base(n).slice(b.length).replace(/\s+N
 const sortAll=()=>stations.sort((a,b)=>{if(!a.fav!==!b.fav)return a.fav?-1:1;const x=a.city||cityOf(a.name),y=b.city||cityOf(b.name);if(!x!==!y)return x?-1:1;
 const r=s=>{const i=BRANDS.indexOf(brand(s.name));return i<0?99:i};return ES.compare(x,y)||r(a)-r(b)||ES.compare(base(a.name),base(b.name))});
 sortAll();
-let cur=null,active=false,S=null,wake=null;
+let cur=null,active=false,S=null,editing=null,wake=null;
 const el=$('el');
 
 // ---------- Vúmetros ----------
@@ -222,7 +223,7 @@ this.sent+=l.length;this.node.port.postMessage([l,r],[l.buffer,r.buffer])}
 
 // Sin permiso para leer los datos: suena con el reproductor del iPhone, sin medir.
 async goNative(){this.closeCtx();if(this.dead)return;$('fmt').textContent='';this.native=true;let tries=0,at=0;const urls=[...new Set([this.direct,noList(this.st.url),this.st.url].filter(Boolean))];
-const note='En directo · esta emisora no permite medir el audio';
+const note=window.isSecureContext?'En directo · esta emisora no permite medir el audio':'En directo · los vúmetros necesitan que la página se abra con https';
 el.onplaying=()=>{if(!this.dead){tries=0;status(note)}};el.onwaiting=()=>{if(!this.dead)status('Cargando audio…')};
 const bad=async()=>{if(this.dead)return;at++;if(++tries>urls.length+2)return fail(location.protocol==='https:'&&/^http:/i.test(this.st.url)?'No suena: la emisora parece ofrecer solo http, y el navegador exige https':'No se pudo reproducir esta emisora');
 status('Reconectando…');await sleep(tries<urls.length?100:1500*tries);if(!this.dead)go()};
@@ -317,14 +318,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S?.ctx
 
 const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.9l-5.4 3 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>';
+const PEN='<svg viewBox="0 0 24 24"><path d="M4 16.5V20h3.5L17.8 9.7l-3.5-3.5zM20.3 7.2a1 1 0 0 0 0-1.4l-2.1-2.1a1 1 0 0 0-1.4 0l-1.4 1.4 3.5 3.5z"/></svg>';
 function render(){$('name').textContent=cur?.name||'Elige una emisora';$('icon').setAttribute('d',active?'M7 7h10v10H7z':'M8 5v14l11-7z');$('play').setAttribute('aria-label',active?'Parar':'Reproducir');
 const words=plain($('q').value).split(/\s+/),shown=stations.filter(s=>{const n=plain(s.name+' '+(s.city||''));return words.every(w=>n.includes(w))});$('none').hidden=!!shown.length;$('none').textContent=stations.length?'Ninguna emisora coincide con la búsqueda.':'No hay emisoras. Pulsa «Cargar lista» para usar tu copia o «Añadir emisora».';$('q').hidden=$('exp').disabled=$('clr').hidden=!stations.length;$('list').hidden=!shown.length;
 const anyFav=shown.some(s=>s.fav),head=t=>{const l=document.createElement('li');l.className='hd';l.textContent=t;return l};
 $('list').replaceChildren(...shown.flatMap((s,i)=>{const li=document.createElement('li'),g=document.createElement('button'),b=document.createElement('b'),f=document.createElement('button');
 f.className='st'+(s.fav?' on':'');f.innerHTML=STAR;f.setAttribute('aria-label','Favorita: '+s.name);f.setAttribute('aria-pressed',!!s.fav);f.onclick=()=>{s.fav=s.fav?undefined:true;sortAll();save('stations',stations);render()};
 g.className='go'+(cur?.id===s.id?' on':'');b.textContent=s.name;g.append(b);g.onclick=()=>active&&cur?.id===s.id?stop():play(s);
-li.append(f,g);return anyFav&&(i===0||!!s.fav!==!!shown[i-1].fav)?[head(s.fav?'Favoritas':'Todas las demás'),li]:[li]}))}
-function openAdd(){for(const i of['u','n','c'])$(i).value='';$('err').textContent='';$('dlg').showModal()}
+const e=document.createElement('button');e.className='ed';e.innerHTML=PEN;e.setAttribute('aria-label','Editar '+s.name);e.onclick=()=>edit(s);li.append(f,g,e);return anyFav&&(i===0||!!s.fav!==!!shown[i-1].fav)?[head(s.fav?'Favoritas':'Todas las demás'),li]:[li]}))}
+function edit(s){editing=s;$('dt').textContent=s?'Editar emisora':'Añadir emisora';$('u').value=s?.url||'';$('n').value=s?.name||'';$('c').value=s?s.city||cityOf(s.name):'';$('err').textContent='';$('del').hidden=!s;$('dlg').showModal()}
 // Lista en archivo: JSON de esta app o texto con una emisora por línea («Nombre;URL»).
 function parseList(t){let a;try{const j=JSON.parse(t);a=Array.isArray(j)?j:j.stations}catch{a=t.split(/\r?\n/).map(l=>{const m=/^\s*"?(.*?)"?\s*[;,|\t]\s*"?(https?:\/\/[^\s";|]+)/i.exec(l);return m&&{name:m[1],url:m[2]}})}
 return(Array.isArray(a)?a:[]).slice(0,5000).flatMap(s=>{try{const u=new URL(s.url);if(!/^https?:$/.test(u.protocol)||isDemo(u.href))return[];const str=v=>typeof v==='string'&&v.trim()?v.trim().slice(0,200):undefined;
@@ -343,14 +345,16 @@ try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});ret
 const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);$('fmsg').textContent='Copia guardada en Descargas.'};
 $('q').oninput=render;$('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('form').noValidate=true;
-$('form').onsubmit=e=>{e.preventDefault();const place=n=>{const c=$('c').value.trim();return c&&ES.compare(c,cityOf(n))?c:undefined};let t=$('u').value.trim(),u;if(t&&!/^[a-z]+:\/\//i.test(t))t='https://'+t;try{u=new URL(t)}catch{}
+$('form').onsubmit=e=>{e.preventDefault();const place=n=>{const c=$('c').value.trim();return c&&ES.compare(c,cityOf(n))&&!(editing&&!editing.city&&c===cityOf(editing.name))?c:undefined};let t=$('u').value.trim(),u;if(t&&!/^[a-z]+:\/\//i.test(t))t='https://'+t;try{u=new URL(t)}catch{}
 if(!u||!/^https?:$/.test(u.protocol)||!/^([a-z0-9_-]+(\.[a-z0-9_-]+)+|localhost|\[[0-9a-f:.]+\])$/i.test(u.hostname)){$('err').textContent='Escribe una dirección válida que empiece por https://';return}
-const name=$('n').value.trim()||u.hostname;$('dlg').close();
+const name=$('n').value.trim()||u.hostname,s=editing;$('dlg').close();
+if(s){const ch=s.url!==u.href;s.city=place(name);s.name=name;s.url=u.href;if(ch)delete s.rate;sortAll();save('stations',stations);render();media();if(ch&&active&&cur===s)play(s);return}
 const x={id:String(Date.now()),name,url:u.href,city:place(name)};stations.push(x);sortAll();save('stations',stations);play(x)};
-$('cancel').onclick=()=>$('dlg').close();$('add').onclick=openAdd;$('play').onclick=toggle;$('prev').onclick=()=>skip(-1);$('next').onclick=()=>skip(1);
+$('del').onclick=()=>{const s=editing;$('dlg').close();stations=stations.filter(x=>x!==s);save('stations',stations);if(cur===s){stop();cur=null;media()}render()};
+$('cancel').onclick=()=>$('dlg').close();$('add').onclick=()=>edit(null);$('play').onclick=toggle;$('prev').onclick=()=>skip(-1);$('next').onclick=()=>skip(1);
 render();requestAnimationFrame(frame);
 // Si en la web hay una versión más nueva que la guardada por el navegador, se carga.
-const VER=21;
+const VER=23;
 fetch(location.href.split('#')[0],{cache:'reload'}).then(r=>r.text()).then(t=>{const n=+(/const VER=(\d+)/.exec(t)||[])[1];
 if(n>VER&&!active&&!document.querySelector('dialog[open]')&&sessionStorage.getItem('ver')!==String(n)){sessionStorage.setItem('ver',n);location.reload()}}).catch(()=>{});
 }
